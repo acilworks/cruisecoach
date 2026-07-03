@@ -73,8 +73,13 @@ function InterviewSimulatorContent() {
         const res = await fetch(`/api/questions?role=${encodeURIComponent(role)}`);
         if (res.ok) {
           const data = await res.json();
-          // Shuffle or pick top 5
-          setQuestions(data.slice(0, 5));
+          // Shuffle randomly (Fisher-Yates) and pick up to 10
+          const shuffled = [...data];
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          setQuestions(shuffled.slice(0, 10));
         }
       } catch (e) {
         console.error("Error loading questions:", e);
