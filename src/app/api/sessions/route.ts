@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { getUserFromCookies } from "@/lib/auth";
 
 export async function GET() {
   try {
+    const user = await getUserFromCookies();
+
     const sessions = await prisma.interviewSession.findMany({
+      where: user ? { userId: user.id } : { userId: null },
       orderBy: { createdAt: "desc" },
       include: {
         answers: {
@@ -36,6 +40,7 @@ interface IncomingAnswer {
 
 export async function POST(request: Request) {
   try {
+    const user = await getUserFromCookies();
     const body = await request.json();
     const { role, overallScore, answers } = body;
 
@@ -47,6 +52,7 @@ export async function POST(request: Request) {
       data: {
         role,
         overallScore: Math.round(overallScore),
+        userId: user?.id ?? null,
         answers: {
           create: (answers as IncomingAnswer[]).map((a) => ({
             questionId: a.questionId,

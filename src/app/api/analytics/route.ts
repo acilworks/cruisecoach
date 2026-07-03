@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { getUserFromCookies } from "@/lib/auth";
 
 export async function GET() {
   try {
+    const user = await getUserFromCookies();
+
     const sessions = await prisma.interviewSession.findMany({
+      where: user ? { userId: user.id } : { userId: null },
       orderBy: { createdAt: "asc" },
       include: {
         answers: true,

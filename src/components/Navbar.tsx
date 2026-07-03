@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ship, History, Database, LayoutDashboard } from "lucide-react";
+import { Ship, History, Database, LayoutDashboard, LogOut, LogIn, User } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function Navbar() {
   const pathname = usePathname();
+  const { user, isLoading, logout } = useAuth();
 
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -32,28 +34,63 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* NAVIGATION */}
-        <nav className="flex space-x-1 sm:space-x-2">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href));
-            
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
-                  isActive
-                    ? "bg-gradient-to-r from-[rgba(0,229,255,0.1)] to-[rgba(59,130,246,0.1)] text-primary border border-[rgba(0,229,255,0.2)] shadow-sm"
-                    : "text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.03)] border border-transparent"
-                }`}
-              >
-                <Icon className={`h-4.5 w-4.5 ${isActive ? "text-primary" : "text-muted-foreground"}`} />
-                <span className="hidden sm:inline">{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="flex items-center space-x-4">
+          {/* NAVIGATION */}
+          {user && (
+            <nav className="flex space-x-1 sm:space-x-2">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href));
+                
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                      isActive
+                        ? "bg-gradient-to-r from-[rgba(0,229,255,0.1)] to-[rgba(59,130,246,0.1)] text-primary border border-[rgba(0,229,255,0.2)] shadow-sm"
+                        : "text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.03)] border border-transparent"
+                    }`}
+                  >
+                    <Icon className={`h-4.5 w-4.5 ${isActive ? "text-primary" : "text-muted-foreground"}`} />
+                    <span className="hidden sm:inline">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
+
+          {/* USER SECTION */}
+          {!isLoading && (
+            <>
+              {user ? (
+                <div className="flex items-center space-x-3 pl-3 border-l border-slate-800">
+                  <div className="flex items-center space-x-2">
+                    <div className="p-1.5 rounded-lg bg-slate-900 border border-slate-800">
+                      <User className="h-3.5 w-3.5 text-primary" />
+                    </div>
+                    <span className="hidden sm:inline text-xs font-semibold text-slate-300">{user.name}</span>
+                  </div>
+                  <button
+                    onClick={logout}
+                    className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-transparent hover:border-destructive/20 transition-all"
+                    title="Logout"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  className="flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold text-background bg-primary hover:bg-primary/90 transition-all shadow-lg hover:shadow-primary/10"
+                >
+                  <LogIn className="h-4 w-4" />
+                  <span>Login</span>
+                </Link>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </header>
   );

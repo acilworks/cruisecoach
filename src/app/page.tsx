@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
 import { 
   ChefHat, 
   Trash2, 
@@ -45,9 +47,18 @@ interface Session {
 }
 
 export default function Dashboard() {
+  const { user, isLoading: authLoading } = useAuth();
+  const router = useRouter();
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Auth guard: redirect to login if not authenticated
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push("/login");
+    }
+  }, [authLoading, user, router]);
 
   useEffect(() => {
     async function fetchData() {
@@ -125,7 +136,7 @@ export default function Dashboard() {
       {/* HERO SECTION */}
       <div className="text-center md:text-left space-y-4">
         <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight">
-          Prepare for Your <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent glow-text-primary">Cruise Ship</span> Galley Interview
+          Welcome back, <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent glow-text-primary">{user?.name || "Sailor"}</span>!
         </h1>
         <p className="max-w-3xl text-base sm:text-lg text-muted-foreground">
           Select a cruise galley role below to start a simulated verbal interview. Get scored on grammar, fluency, vocabulary, and relevance by local AI.
