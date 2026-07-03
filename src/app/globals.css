@@ -1,0 +1,155 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+@import "tailwindcss";
+
+:root {
+  --background: #060D17;
+  --foreground: #F1F5F9;
+  --card: rgba(14, 27, 46, 0.65);
+  --card-border: rgba(38, 79, 130, 0.4);
+  --primary: #00E5FF;
+  --primary-glow: rgba(0, 229, 255, 0.15);
+  --secondary: #3B82F6;
+  --accent: #00D8B6;
+  --accent-glow: rgba(0, 216, 182, 0.15);
+  --muted: #64748B;
+  --muted-foreground: #94A3B8;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --destructive: #EF4444;
+}
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: 'Outfit', sans-serif;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(0, 229, 255, 0.05) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(59, 130, 246, 0.05) 0%, transparent 40%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* Glassmorphic Panel utility */
+.glass-panel {
+  background: var(--card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-panel:hover {
+  border-color: rgba(0, 229, 255, 0.3);
+  box-shadow: 0 12px 40px 0 rgba(0, 229, 255, 0.08);
+}
+
+/* Glow Text */
+.glow-text-primary {
+  text-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+}
+
+.glow-text-accent {
+  text-shadow: 0 0 12px rgba(0, 216, 182, 0.4);
+}
+
+/* Pulse animation for microphone */
+@keyframes recordPulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4), 0 0 0 0 rgba(239, 68, 68, 0.2);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 15px rgba(239, 68, 68, 0), 0 0 0 25px rgba(239, 68, 68, 0.1);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 0 0 0 rgba(239, 68, 68, 0);
+  }
+}
+
+.record-pulse {
+  animation: recordPulse 2s infinite ease-in-out;
+}
+
+/* Speak wave animation */
+@keyframes speakWave {
+  0%, 100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.speak-bar {
+  animation: speakWave 1s infinite ease-in-out;
+}
+
+.speak-bar:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.speak-bar:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.speak-bar:nth-child(4) {
+  animation-delay: 0.45s;
+}
+
+.speak-bar:nth-child(5) {
+  animation-delay: 0.6s;
+}
+
+/* Custom Scrollbar for premium feel */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #060D17;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1A304D;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #00E5FF;
+}
+
+/* Layout transition wrapper */
+.page-fade-in {
+  animation: fadeIn 0.5s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
