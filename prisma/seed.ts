@@ -1,8 +1,13 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { createHash } from "crypto";
 
 const adapter = new PrismaBetterSqlite3({ url: "dev.db" });
 const prisma = new PrismaClient({ adapter });
+
+function hashPassword(password: string): string {
+  return createHash("sha256").update(password).digest("hex");
+}
 
 const questions = [
   // COOK HELPER QUESTIONS
@@ -134,6 +139,22 @@ const questions = [
 
 async function main() {
   console.log("Start seeding...");
+
+  // Seed default admin user
+  const adminUsername = "admin";
+  const adminPasswordHash = hashPassword("admin123");
+  await prisma.user.upsert({
+    where: { username: adminUsername },
+    update: {},
+    create: {
+      username: adminUsername,
+      name: "Administrator",
+      passwordHash: adminPasswordHash,
+      role: "admin",
+    },
+  });
+  console.log(`Seeded admin user (Username: ${adminUsername})`);
+
   for (const q of questions) {
     const question = await prisma.question.upsert({
       where: { id: "" }, // Dummy where since we want to create them if they don't exist

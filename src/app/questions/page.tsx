@@ -13,6 +13,7 @@ import {
   Pencil,
   Trash2
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Question {
   id: string;
@@ -26,6 +27,8 @@ interface Question {
 }
 
 export default function QuestionBank() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [questions, setQuestions] = useState<Question[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string>("All");
@@ -212,19 +215,21 @@ export default function QuestionBank() {
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            if (showAddForm) {
-              resetForm();
-            } else {
-              setShowAddForm(true);
-            }
-          }}
-          className="flex items-center justify-center space-x-1.5 py-2.5 px-4 rounded-xl text-sm font-semibold text-background bg-primary hover:bg-primary/90 transition-all shadow-lg hover:shadow-primary/10 hover:scale-[1.02]"
-        >
-          <Plus className="h-4 w-4" />
-          <span>{editingQuestionId ? "Cancel Edit" : "Add New Question"}</span>
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => {
+              if (showAddForm) {
+                resetForm();
+              } else {
+                setShowAddForm(true);
+              }
+            }}
+            className="flex items-center justify-center space-x-1.5 py-2.5 px-4 rounded-xl text-sm font-semibold text-background bg-primary hover:bg-primary/90 transition-all shadow-lg hover:shadow-primary/10 hover:scale-[1.02]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{editingQuestionId ? "Cancel Edit" : "Add New Question"}</span>
+          </button>
+        )}
       </div>
 
       {/* SUCCESS / ERROR ALERTS */}
@@ -241,7 +246,7 @@ export default function QuestionBank() {
       )}
 
       {/* ADD / EDIT QUESTION BOX */}
-      {showAddForm && (
+      {isAdmin && showAddForm && (
         <div className="glass-panel p-6 rounded-2xl border border-primary/20 bg-gradient-to-b from-slate-900/50 to-transparent">
           <h3 className="font-display font-bold text-lg text-white mb-4">
             {editingQuestionId ? "Edit Interview Question" : "Add Interview Question"}
@@ -402,20 +407,24 @@ export default function QuestionBank() {
                   </div>
 
                   <div className="flex items-center space-x-1.5 shrink-0">
-                    <button
-                      onClick={() => startEdit(q)}
-                      className="p-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-primary/20 text-muted-foreground hover:text-primary transition-all"
-                      title="Edit Question"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteQuestion(q.id)}
-                      className="p-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-destructive/20 text-muted-foreground hover:text-destructive transition-all"
-                      title="Delete Question"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    {isAdmin && (
+                      <>
+                        <button
+                          onClick={() => startEdit(q)}
+                          className="p-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-primary/20 text-muted-foreground hover:text-primary transition-all"
+                          title="Edit Question"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteQuestion(q.id)}
+                          className="p-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-destructive/20 text-muted-foreground hover:text-destructive transition-all"
+                          title="Delete Question"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </>
+                    )}
                     <button
                       onClick={() => toggleExpand(q.id)}
                       className="p-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-primary/20 text-muted-foreground hover:text-primary transition-all"

@@ -69,7 +69,14 @@ export default function Navbar() {
                     <div className="p-1.5 rounded-lg bg-slate-900 border border-slate-800">
                       <User className="h-3.5 w-3.5 text-primary" />
                     </div>
-                    <span className="hidden sm:inline text-xs font-semibold text-slate-300">{user.name}</span>
+                    <span className="hidden sm:inline text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                      {user.name}
+                      {user.role === "admin" && (
+                        <span className="text-[9px] font-bold text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded-md uppercase tracking-wider">
+                          Admin
+                        </span>
+                      )}
+                    </span>
                   </div>
                   <button
                     onClick={logout}

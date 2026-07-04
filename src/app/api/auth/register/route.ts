@@ -29,7 +29,7 @@ export async function POST(request: Request) {
 
     const user = await prisma.user.create({
       data: { username, passwordHash, name },
-      select: { id: true, username: true, name: true },
+      select: { id: true, username: true, name: true, role: true },
     });
 
     const response = NextResponse.json(user, { status: 201 });

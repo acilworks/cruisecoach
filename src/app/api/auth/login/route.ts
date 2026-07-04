@@ -13,7 +13,7 @@ export async function POST(request: Request) {
 
     const user = await prisma.user.findUnique({
       where: { username },
-      select: { id: true, username: true, name: true, passwordHash: true },
+      select: { id: true, username: true, name: true, role: true, passwordHash: true },
     });
 
     if (!user) {
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     }
 
     const response = NextResponse.json(
-      { id: user.id, username: user.username, name: user.name },
+      { id: user.id, username: user.username, name: user.name, role: user.role },
       { status: 200 }
     );
     response.cookies.set("userId", user.id, {
