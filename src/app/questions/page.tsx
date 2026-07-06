@@ -21,7 +21,9 @@ interface Question {
   category: string;
   difficulty: string;
   questionText: string;
+  questionTextIn?: string;
   sampleAnswer: string;
+  sampleAnswerIn?: string;
   keywords: string;
   createdAt: string;
 }
@@ -41,7 +43,9 @@ export default function QuestionBank() {
   const [category, setCategory] = useState("Technical");
   const [difficulty, setDifficulty] = useState("Medium");
   const [questionText, setQuestionText] = useState("");
+  const [questionTextIn, setQuestionTextIn] = useState("");
   const [sampleAnswer, setSampleAnswer] = useState("");
+  const [sampleAnswerIn, setSampleAnswerIn] = useState("");
   const [keywords, setKeywords] = useState("");
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -98,7 +102,9 @@ export default function QuestionBank() {
       category,
       difficulty,
       questionText,
+      questionTextIn: questionTextIn || null,
       sampleAnswer,
+      sampleAnswerIn: sampleAnswerIn || null,
       keywords,
     };
 
@@ -141,7 +147,9 @@ export default function QuestionBank() {
     setCategory(q.category);
     setDifficulty(q.difficulty);
     setQuestionText(q.questionText);
+    setQuestionTextIn(q.questionTextIn || "");
     setSampleAnswer(q.sampleAnswer);
+    setSampleAnswerIn(q.sampleAnswerIn || "");
     setKeywords(q.keywords);
     setShowAddForm(true);
     
@@ -156,7 +164,9 @@ export default function QuestionBank() {
     setCategory("Technical");
     setDifficulty("Medium");
     setQuestionText("");
+    setQuestionTextIn("");
     setSampleAnswer("");
+    setSampleAnswerIn("");
     setKeywords("");
   };
 
@@ -310,7 +320,7 @@ export default function QuestionBank() {
 
             <div className="md:col-span-2 space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-350">Question Text</label>
+                <label className="block text-xs font-semibold text-slate-350">Question Text (English)</label>
                 <textarea
                   placeholder="Write the interview question prompt..."
                   value={questionText}
@@ -321,13 +331,33 @@ export default function QuestionBank() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-350">Ideal Sample Answer</label>
+                <label className="block text-xs font-semibold text-slate-350">Question Text (Indonesian - Optional)</label>
+                <textarea
+                  placeholder="Tuliskan terjemahan pertanyaan dalam Bahasa Indonesia..."
+                  value={questionTextIn}
+                  onChange={(e) => setQuestionTextIn(e.target.value)}
+                  className="w-full h-20 p-3 rounded-lg bg-slate-950 border border-slate-800 focus:border-primary/45 focus:ring-1 focus:ring-primary/25 text-xs text-slate-200 placeholder-slate-600 resize-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-350">Ideal Sample Answer (English)</label>
                 <textarea
                   placeholder="Write a high-quality model response incorporating the keywords..."
                   value={sampleAnswer}
                   onChange={(e) => setSampleAnswer(e.target.value)}
                   className="w-full h-28 p-3 rounded-lg bg-slate-950 border border-slate-800 focus:border-primary/45 focus:ring-1 focus:ring-primary/25 text-xs text-slate-200 placeholder-slate-600 resize-none"
                   required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-350">Ideal Sample Answer (Indonesian - Optional)</label>
+                <textarea
+                  placeholder="Tuliskan terjemahan jawaban ideal dalam Bahasa Indonesia..."
+                  value={sampleAnswerIn}
+                  onChange={(e) => setSampleAnswerIn(e.target.value)}
+                  className="w-full h-28 p-3 rounded-lg bg-slate-950 border border-slate-800 focus:border-primary/45 focus:ring-1 focus:ring-primary/25 text-xs text-slate-200 placeholder-slate-600 resize-none"
                 />
               </div>
 
@@ -401,9 +431,16 @@ export default function QuestionBank() {
                       </span>
                     </div>
 
-                    <h3 className="font-display font-bold text-slate-100 sm:text-base leading-snug">
-                      {q.questionText}
-                    </h3>
+                    <div className="space-y-1">
+                      <h3 className="font-display font-bold text-slate-100 sm:text-base leading-snug">
+                        {q.questionText}
+                      </h3>
+                      {q.questionTextIn && (
+                        <p className="text-xs text-slate-400 italic">
+                          ID: {q.questionTextIn}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-center space-x-1.5 shrink-0">
@@ -452,14 +489,27 @@ export default function QuestionBank() {
                     </div>
 
                     {/* Sample answer */}
-                    <div className="space-y-1 p-3 rounded-lg bg-slate-950/60 border border-slate-850 text-xs">
-                      <div className="font-semibold text-slate-350 flex items-center space-x-1">
-                        <BookOpen className="h-3.5 w-3.5 text-primary" />
-                        <span>Ideal Sample Answer:</span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-1 p-3 rounded-lg bg-slate-950/60 border border-slate-850 text-xs">
+                        <div className="font-semibold text-slate-350 flex items-center space-x-1">
+                          <BookOpen className="h-3.5 w-3.5 text-primary" />
+                          <span>Ideal Sample Answer (EN):</span>
+                        </div>
+                        <p className="text-slate-300 leading-relaxed italic pt-1">
+                          &ldquo;{q.sampleAnswer}&rdquo;
+                        </p>
                       </div>
-                      <p className="text-slate-300 leading-relaxed italic pt-1">
-                        &ldquo;{q.sampleAnswer}&rdquo;
-                      </p>
+                      {q.sampleAnswerIn && (
+                        <div className="space-y-1 p-3 rounded-lg bg-slate-950/60 border border-slate-850 text-xs">
+                          <div className="font-semibold text-slate-350 flex items-center space-x-1">
+                            <BookOpen className="h-3.5 w-3.5 text-accent" />
+                            <span>Jawaban Ideal (ID):</span>
+                          </div>
+                          <p className="text-slate-300 leading-relaxed italic pt-1">
+                            &ldquo;{q.sampleAnswerIn}&rdquo;
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

@@ -20,16 +20,18 @@ model User {
 }
 
 model Question {
-  id           String            @id @default(uuid())
-  role         String            // "Cook Helper", "Galley Utility", "Kitchen Steward"
-  category     String            // "Safety", "Technical", "General", "Behavioral"
-  difficulty   String            // "Easy", "Medium", "Hard"
-  questionText String
-  sampleAnswer String
-  keywords     String            // Comma-separated list of keywords
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
-  answers      InterviewAnswer[]
+  id             String            @id @default(uuid())
+  role           String            // "Cook Helper", "Galley Utility", "Kitchen Steward"
+  category       String            // "Safety", "Technical", "General", "Behavioral"
+  difficulty     String            // "Easy", "Medium", "Hard"
+  questionText   String
+  questionTextIn String?
+  sampleAnswer   String
+  sampleAnswerIn String?
+  keywords       String            // Comma-separated list of keywords
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  answers        InterviewAnswer[]
 }
 
 model InterviewSession {

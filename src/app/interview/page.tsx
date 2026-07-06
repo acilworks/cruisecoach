@@ -11,7 +11,8 @@ import {
   Loader2, 
   CheckCircle2, 
   Send,
-  AlertCircle
+  AlertCircle,
+  Languages
 } from "lucide-react";
 
 interface Question {
@@ -20,7 +21,9 @@ interface Question {
   category: string;
   difficulty: string;
   questionText: string;
+  questionTextIn?: string;
   sampleAnswer: string;
+  sampleAnswerIn?: string;
   keywords: string;
 }
 
@@ -47,6 +50,7 @@ function InterviewSimulatorContent() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<AnswerEvaluation[]>([]);
+  const [showTranslation, setShowTranslation] = useState(false);
   
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -303,8 +307,14 @@ function InterviewSimulatorContent() {
             <h3 className="font-display text-lg sm:text-xl md:text-2xl font-bold text-white leading-relaxed">
               &ldquo;{activeQuestion.questionText}&rdquo;
             </h3>
+
+            {showTranslation && activeQuestion.questionTextIn && (
+              <p className="text-sm md:text-base text-slate-300 bg-slate-950/40 p-3 rounded-lg border border-slate-900/60 leading-relaxed italic animate-fade-in">
+                &ldquo;{activeQuestion.questionTextIn}&rdquo;
+              </p>
+            )}
             
-            {/* Audio actions */}
+            {/* Audio & Translation actions */}
             <div className="flex items-center space-x-2">
               <button
                 onClick={handlePlayQuestion}
@@ -321,6 +331,20 @@ function InterviewSimulatorContent() {
                 >
                   <VolumeX className="h-3.5 w-3.5" />
                   <span>Stop Audio</span>
+                </button>
+              )}
+              {activeQuestion.questionTextIn && (
+                <button
+                  onClick={() => setShowTranslation(!showTranslation)}
+                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                    showTranslation 
+                      ? "bg-accent/15 border-accent/35 text-accent" 
+                      : "bg-slate-950/80 border-slate-800 text-slate-400 hover:text-white"
+                  }`}
+                  title="Toggle translation"
+                >
+                  <Languages className="h-3.5 w-3.5" />
+                  <span>{showTranslation ? "Hide Translation" : "Show Translation"}</span>
                 </button>
               )}
             </div>

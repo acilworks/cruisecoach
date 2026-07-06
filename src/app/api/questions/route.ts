@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { role, category, difficulty, questionText, sampleAnswer, keywords } = body;
+    const { role, category, difficulty, questionText, questionTextIn, sampleAnswer, sampleAnswerIn, keywords } = body;
 
     if (!role || !category || !difficulty || !questionText || !sampleAnswer || !keywords) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -39,7 +39,9 @@ export async function POST(request: Request) {
         category,
         difficulty,
         questionText,
+        questionTextIn: questionTextIn || null,
         sampleAnswer,
+        sampleAnswerIn: sampleAnswerIn || null,
         keywords,
       },
     });
@@ -59,7 +61,7 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
-    const { id, role, category, difficulty, questionText, sampleAnswer, keywords } = body;
+    const { id, role, category, difficulty, questionText, questionTextIn, sampleAnswer, sampleAnswerIn, keywords } = body;
 
     if (!id || !role || !category || !difficulty || !questionText || !sampleAnswer || !keywords) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -72,7 +74,9 @@ export async function PUT(request: Request) {
         category,
         difficulty,
         questionText,
+        questionTextIn: questionTextIn || null,
         sampleAnswer,
+        sampleAnswerIn: sampleAnswerIn || null,
         keywords,
       },
     });

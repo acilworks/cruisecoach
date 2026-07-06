@@ -18,7 +18,9 @@ import { useSpeech } from "@/hooks/useSpeech";
 interface Question {
   id: string;
   questionText: string;
+  questionTextIn?: string;
   sampleAnswer: string;
+  sampleAnswerIn?: string;
   keywords: string;
 }
 
@@ -296,6 +298,11 @@ export default function SessionReport({ params }: { params: Promise<{ id: string
               <p className="font-display font-bold text-slate-100 text-base leading-snug">
                 &ldquo;{selectedAnswer.question.questionText}&rdquo;
               </p>
+              {selectedAnswer.question.questionTextIn && (
+                <p className="text-xs text-slate-400 italic">
+                  ID: {selectedAnswer.question.questionTextIn}
+                </p>
+              )}
             </div>
 
             {/* Transcript Comparison */}
@@ -333,6 +340,30 @@ export default function SessionReport({ params }: { params: Promise<{ id: string
                 </p>
               </div>
 
+            </div>
+
+            {/* Model Answer Reference */}
+            <div className="glass-panel p-5 rounded-xl border border-slate-850 space-y-3 bg-slate-900/10">
+              <div className="text-[10px] uppercase font-bold text-primary tracking-widest leading-none flex items-center space-x-1">
+                <BookOpen className="h-3.5 w-3.5 text-primary" />
+                <span>Model Answer Reference</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <div className="text-[10px] uppercase font-bold text-slate-400 tracking-widest leading-none">English Original</div>
+                  <p className="text-xs text-slate-200 leading-relaxed italic bg-slate-950/40 p-4.5 rounded-lg border border-slate-900/80 min-h-[100px]">
+                    &ldquo;{selectedAnswer.question.sampleAnswer}&rdquo;
+                  </p>
+                </div>
+                {selectedAnswer.question.sampleAnswerIn && (
+                  <div className="space-y-3">
+                    <div className="text-[10px] uppercase font-bold text-slate-400 tracking-widest leading-none">Terjemahan Indonesia</div>
+                    <p className="text-xs text-slate-200 leading-relaxed italic bg-slate-950/40 p-4.5 rounded-lg border border-slate-900/80 min-h-[100px]">
+                      &ldquo;{selectedAnswer.question.sampleAnswerIn}&rdquo;
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* AI Constructive Feedback */}
