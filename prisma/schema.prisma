@@ -16,45 +16,61 @@ enum UserStatus {
   SUSPENDED
 }
 
-model User {
-  id           String             @id @default(uuid())
-  username     String             @unique
-  passwordHash String
-  name         String
-  role         String             @default("user")
-  status       UserStatus         @default(PENDING)
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  approvedAt   DateTime?
-  approvedBy   String?
-  lastLoginAt  DateTime?
-  sessions     InterviewSession[]
+model TrainingProgram {
+  id          String             @id @default(uuid())
+  name        String             @unique
+  description String?
+  isActive    Boolean            @default(true)
+  isArchived  Boolean            @default(false)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  questions   Question[]
+  sessions    InterviewSession[]
+  usersDefault User[]            @relation("UserDefaultProgram")
 }
 
+model User {
+  id                       String             @id @default(uuid())
+  username                 String             @unique
+  passwordHash             String
+  name                     String
+  role                     String             @default("user")
+  status                   UserStatus         @default(PENDING)
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
+  approvedAt               DateTime?
+  approvedBy               String?
+  lastLoginAt              DateTime?
+  sessions                 InterviewSession[]
+  defaultTrainingProgramId String?
+  defaultTrainingProgram   TrainingProgram?   @relation("UserDefaultProgram", fields: [defaultTrainingProgramId], references: [id], onDelete: SetNull)
+}
 
 model Question {
-  id             String            @id @default(uuid())
-  role           String            // "Cook Helper", "Galley Utility", "Kitchen Steward"
-  category       String            // "Safety", "Technical", "General", "Behavioral"
-  difficulty     String            // "Easy", "Medium", "Hard"
-  questionText   String
-  questionTextIn String?
-  sampleAnswer   String
-  sampleAnswerIn String?
-  keywords       String            // Comma-separated list of keywords
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
-  answers        InterviewAnswer[]
+  id                String            @id @default(uuid())
+  trainingProgramId String
+  trainingProgram   TrainingProgram   @relation(fields: [trainingProgramId], references: [id], onDelete: Cascade)
+  category          String            // "Safety", "Technical", "General", "Behavioral"
+  difficulty        String            // "Easy", "Medium", "Hard"
+  questionText      String
+  questionTextIn    String?
+  sampleAnswer      String
+  sampleAnswerIn    String?
+  keywords          String            // Comma-separated list of keywords
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  answers           InterviewAnswer[]
 }
 
 model InterviewSession {
-  id           String            @id @default(uuid())
-  role         String            // "Cook Helper", "Galley Utility", "Kitchen Steward"
-  overallScore Int
-  userId       String?
-  user         User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt    DateTime          @default(now())
-  answers      InterviewAnswer[]
+  id                String            @id @default(uuid())
+  trainingProgramId String
+  trainingProgram   TrainingProgram   @relation(fields: [trainingProgramId], references: [id], onDelete: Cascade)
+  overallScore      Int
+  userId            String?
+  user              User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt         DateTime          @default(now())
+  answers           InterviewAnswer[]
 }
 
 model InterviewAnswer {

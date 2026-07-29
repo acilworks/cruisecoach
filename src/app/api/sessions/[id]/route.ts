@@ -10,6 +10,7 @@ export async function GET(
     const session = await prisma.interviewSession.findUnique({
       where: { id },
       include: {
+        trainingProgram: true,
         answers: {
           include: {
             question: true,

@@ -3,7 +3,7 @@ import prisma from "@/lib/db";
 
 // Define the data interfaces
 export interface StartData {
-  role: string;
+  programId: string;
   lessonIndex: number;
 }
 
@@ -15,14 +15,14 @@ export interface DialogueTurn {
 }
 
 export interface DialogueData {
-  role: string;
+  programId: string;
   lessonIndex: number;
   questions: any[];
   turns: DialogueTurn[];
 }
 
 export interface AudioData {
-  role: string;
+  programId: string;
   lessonIndex: number;
   turns: (DialogueTurn & { audioUrl: string })[];
 }
@@ -38,21 +38,27 @@ export const listeningWorkflow = createWorkflow();
 
 // Step 1: Load questions and create the dialogue script
 listeningWorkflow.handle([startEvent], async (context, event) => {
-  const { role, lessonIndex } = event.data;
+  const { programId, lessonIndex } = event.data;
 
-  // 1. Fetch questions for this role
+  // 1. Fetch questions for this program ID
   const questions = await prisma.question.findMany({
-    where: { role },
+    where: { trainingProgramId: programId },
     orderBy: { createdAt: "asc" }
   });
 
   if (questions.length === 0) {
-    throw new Error(`No questions found for role ${role}`);
+    throw new Error(`No questions found for program ID ${programId}`);
   }
 
-  // 2. Select the questions for the current lesson
+  // 2. Fetch program name to determine lesson count and custom handling
+  const program = await prisma.trainingProgram.findUnique({
+    where: { id: programId }
+  });
+  const programName = program?.name || "";
+
+  // 3. Select the questions for the current lesson
   // Cook Helper has 3 lessons, others have 2 lessons
-  const totalLessons = role === "Cook Helper" ? 3 : 2;
+  const totalLessons = programName === "Cook Helper" ? 3 : 2;
   const totalQuestions = questions.length;
   
   // Calculate questions per lesson
@@ -61,14 +67,14 @@ listeningWorkflow.handle([startEvent], async (context, event) => {
   const end = Math.min(start + questionsPerLesson, totalQuestions);
   const lessonQuestions = questions.slice(start, end);
 
-  // 3. Create the dialogue turns with natural transitions
+  // 4. Create the dialogue turns with natural transitions
   const turns: DialogueTurn[] = [];
   
   // Intro Q & A
   turns.push({
     id: "intro-q",
     speaker: "Q",
-    text: "Good day. Thank you for joining us today for this cruise line interview practice session. Let's begin.",
+    text: `Good day. Thank you for joining us today for this ${programName} interview practice session. Let's begin.`,
     voice: "Joanna" // Female voice (Interviewer)
   });
   
@@ -122,7 +128,7 @@ listeningWorkflow.handle([startEvent], async (context, event) => {
   });
 
   return dialogueGenerationEvent.with({
-    role,
+    programId,
     lessonIndex,
     questions: lessonQuestions,
     turns
@@ -131,7 +137,7 @@ listeningWorkflow.handle([startEvent], async (context, event) => {
 
 // Step 2: Prepare the audio URLs (pointing to our internal proxy)
 listeningWorkflow.handle([dialogueGenerationEvent], async (context, event) => {
-  const { role, lessonIndex, turns } = event.data;
+  const { programId, lessonIndex, turns } = event.data;
 
   // Map each turn to its TTS audio URL (using our local proxy)
   const turnsWithAudio = turns.map((turn) => {
@@ -144,7 +150,7 @@ listeningWorkflow.handle([dialogueGenerationEvent], async (context, event) => {
   });
 
   return audioPreparationEvent.with({
-    role,
+    programId,
     lessonIndex,
     turns: turnsWithAudio
   });

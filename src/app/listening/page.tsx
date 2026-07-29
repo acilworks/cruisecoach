@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { useProgram } from "@/contexts/ProgramContext";
 import { 
   Play, 
   Pause, 
@@ -31,10 +32,10 @@ interface DialogueTurn {
 
 export default function ListeningPracticePage() {
   const { user, isLoading: authLoading } = useAuth();
+  const { currentProgram, allPrograms, selectProgram } = useProgram();
   const router = useRouter();
 
   // Selected state
-  const [selectedRole, setSelectedRole] = useState<string>("Cook Helper");
   const [selectedLesson, setSelectedLesson] = useState<number>(0);
   
   // Lesson state
@@ -58,35 +59,52 @@ export default function ListeningPracticePage() {
     }
   }, [authLoading, user, router]);
 
-  // Lessons list config based on role
-  const getLessonsForRole = (role: string) => {
-    if (role === "Cook Helper") {
-      return [
-        { name: "Lesson 1: Introduction & Kitchen Basics", description: "Learn how to introduce yourself and handle raw kitchen pressure." },
-        { name: "Lesson 2: Food Safety & Cleanliness", description: "Crucial safety temperatures, cross-contamination, and food hygiene." },
-        { name: "Lesson 3: Kitchen Dynamics & Feedback", description: "How to handle feedback from head chefs and team workload." }
-      ];
-    } else if (role === "Galley Utility") {
-      return [
-        { name: "Lesson 1: Cleaning & Sanitation Basics", description: "Sanitation protocols, dishwashing, and general duties." },
-        { name: "Lesson 2: Chemical Safety & High Workload", description: "Handling chemicals with PPE and dealing with peak-hour rushes." }
-      ];
-    } else { // Kitchen Steward
-      return [
-        { name: "Lesson 1: Waste Management & Setup", description: "MARPOL regulations, color-coded bins, and kitchen setup." },
-        { name: "Lesson 2: Equipment Sanitization & Safety", description: "Deep cleaning large equipment and kitchen safety culture." }
-      ];
+  // Lessons list config based on program name
+  const getLessonsForProgram = (name: string) => {
+    switch (name) {
+      case "Cook Helper":
+        return [
+          { name: "Lesson 1: Introduction & Kitchen Basics", description: "Learn how to introduce yourself and handle raw kitchen pressure." },
+          { name: "Lesson 2: Food Safety & Cleanliness", description: "Crucial safety temperatures, cross-contamination, and food hygiene." },
+          { name: "Lesson 3: Kitchen Dynamics & Feedback", description: "How to handle feedback from head chefs and team workload." }
+        ];
+      case "Galley Steward":
+        return [
+          { name: "Lesson 1: Cleaning & Sanitation Basics", description: "Sanitation protocols, dishwashing, and general duties." },
+          { name: "Lesson 2: Chemical Safety & High Workload", description: "Handling chemicals with PPE and dealing with peak-hour rushes." }
+        ];
+      case "Waiters":
+        return [
+          { name: "Lesson 1: Table Setting & Hospitality", description: "Master restaurant settings, beverage service, and host guest seating." },
+          { name: "Lesson 2: Ordering Flow & Etiquette", description: "Learn menu presentation, special requests, and high-tier etiquette." }
+        ];
+      case "Housekeeping Attendant":
+        return [
+          { name: "Lesson 1: Cabin Makeover & Sanitation", description: "Strip bed sheets, sanitize toilets, vacuum carpets, and inspection." },
+          { name: "Lesson 2: Guest Support & Requests", description: "Manage towels replenishing, turn-down service, and direct complaints." }
+        ];
+      case "Laundry Technician":
+        return [
+          { name: "Lesson 1: Laundry Sorting & Operations", description: "Classify fabrics by colors, setup washer cycles, and dryer safety." },
+          { name: "Lesson 2: Chemical Control & Safety", description: "Use correct dilution ratios, wear PPE, and handle safety sheets." }
+        ];
+      default:
+        return [
+          { name: "Lesson 1: Starter Practice", description: "Introduction to general ship duties and recruitment procedures." },
+          { name: "Lesson 2: Communication Essentials", description: "Focus on marine safety commands and crew communication." }
+        ];
     }
   };
 
-  const lessons = getLessonsForRole(selectedRole);
+  const programName = currentProgram?.name || "";
+  const lessons = getLessonsForProgram(programName);
 
-  // Adjust selected lesson index when role changes to prevent out-of-bound errors
+  // Stop audio and reset index when active program changes to prevent out-of-bound errors
   useEffect(() => {
     setSelectedLesson(0);
     stopPlayback();
     setTurns([]);
-  }, [selectedRole]);
+  }, [programName]);
 
   // Auto-scroll transcript to active line
   useEffect(() => {
@@ -105,14 +123,32 @@ export default function ListeningPracticePage() {
     };
   }, []);
 
+  const stopPlayback = () => {
+    if (typeof window !== "undefined") {
+      window.speechSynthesis.cancel();
+    }
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = "";
+      audioRef.current = null;
+    }
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    setIsPlaying(false);
+    setCurrentTurnIndex(null);
+  };
+
   const loadLesson = async () => {
+    if (!currentProgram) return;
     stopPlayback();
     setLoadingLesson(true);
     setTurns([]);
     setCurrentTurnIndex(null);
 
     try {
-      const res = await fetch(`/api/listening?role=${encodeURIComponent(selectedRole)}&lessonIndex=${selectedLesson}&t=${Date.now()}`);
+      const res = await fetch(`/api/listening?programId=${currentProgram.id}&lessonIndex=${selectedLesson}&t=${Date.now()}`);
       if (!res.ok) throw new Error("Failed to load lesson");
       const data = await res.json();
       setTurns(data.turns || []);
@@ -128,13 +164,11 @@ export default function ListeningPracticePage() {
     if (typeof window === "undefined") return null;
     const voices = window.speechSynthesis.getVoices();
     if (speaker === "Q") {
-      // Find English female voice (e.g. Samantha, Zira, Google US English, etc.)
       return voices.find(v => {
         const name = v.name.toLowerCase();
         return (name.includes("female") || name.includes("samantha") || name.includes("zira") || name.includes("kendra") || name.includes("google us english") || name.includes("hazel") || name.includes("salli") || name.includes("tessa")) && v.lang.startsWith("en");
       }) || voices.find(v => v.lang.startsWith("en")) || voices[0];
     } else {
-      // Find English male voice (e.g. David, Google UK English Male, Microsoft David, etc.)
       return voices.find(v => {
         const name = v.name.toLowerCase();
         return (name.includes("male") || name.includes("david") || name.includes("google uk english male") || name.includes("microsoft david") || name.includes("ravi") || name.includes("joey") || name.includes("brian")) && v.lang.startsWith("en");
@@ -145,7 +179,6 @@ export default function ListeningPracticePage() {
   const playTurn = (index: number) => {
     if (turns.length === 0) return;
 
-    // Stop current audio and cancel speech
     if (typeof window !== "undefined") {
       window.speechSynthesis.cancel();
     }
@@ -176,26 +209,22 @@ export default function ListeningPracticePage() {
         if (nextIndex < turns.length) {
           const nextTurn = turns[nextIndex];
           
-          // Q speaker ends, next is A -> play beep sound
           if (turn.speaker === "Q" && nextTurn.speaker === "A") {
             const beepAudio = new Audio("/sounds/beep.mp3");
             audioRef.current = beepAudio;
             beepAudio.play().catch(e => console.warn("Beep play error", e));
 
             beepAudio.onended = () => {
-              // Wait 1 second before applicant answer
               timeoutRef.current = setTimeout(() => {
                 playTurn(nextIndex);
               }, 1000);
             };
           } else {
-            // A speaker ends, next is Q -> wait 2 seconds for natural gap
             timeoutRef.current = setTimeout(() => {
               playTurn(nextIndex);
             }, 2000);
           }
         } else {
-          // Conversation ended
           setIsPlaying(false);
           setCurrentTurnIndex(null);
         }
@@ -234,23 +263,6 @@ export default function ListeningPracticePage() {
     }
   };
 
-  const stopPlayback = () => {
-    if (typeof window !== "undefined") {
-      window.speechSynthesis.cancel();
-    }
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.src = "";
-      audioRef.current = null;
-    }
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-    setIsPlaying(false);
-    setCurrentTurnIndex(null);
-  };
-
   const handleNext = () => {
     if (turns.length === 0) return;
     const nextIdx = currentTurnIndex !== null ? (currentTurnIndex + 1) % turns.length : 0;
@@ -271,9 +283,10 @@ export default function ListeningPracticePage() {
   };
 
   const handleExportMP3 = async () => {
+    if (!currentProgram) return;
     setExporting(true);
     try {
-      const url = `/api/listening/export?role=${encodeURIComponent(selectedRole)}&lessonIndex=${selectedLesson}`;
+      const url = `/api/listening/export?programId=${currentProgram.id}&lessonIndex=${selectedLesson}`;
       
       const response = await fetch(url);
       if (!response.ok) throw new Error("Failed to export MP3");
@@ -282,7 +295,7 @@ export default function ListeningPracticePage() {
       const downloadUrl = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = downloadUrl;
-      a.download = `listening_practice_${selectedRole.replace(/\s+/g, "_")}_lesson_${selectedLesson + 1}.mp3`;
+      a.download = `listening_practice_${programName.replace(/\s+/g, "_")}_lesson_${selectedLesson + 1}.mp3`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -315,7 +328,7 @@ export default function ListeningPracticePage() {
         </div>
         <button
           onClick={() => router.push("/")}
-          className="self-start md:self-center flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-all"
+          className="self-start md:self-center flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-all cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Dashboard</span>
@@ -330,23 +343,23 @@ export default function ListeningPracticePage() {
           <div className="space-y-4">
             <div className="flex items-center space-x-2 text-primary">
               <Sparkles className="h-4 w-4" />
-              <span className="text-xs font-bold uppercase tracking-wider">Step 1: Job Role</span>
+              <span className="text-xs font-bold uppercase tracking-wider">Step 1: Training Program</span>
             </div>
-            <h2 className="font-display text-lg font-bold text-white">Select Job Category</h2>
-            <p className="text-xs text-muted-foreground">Choose the role you want to practice listening for.</p>
+            <h2 className="font-display text-lg font-bold text-white">Select Path</h2>
+            <p className="text-xs text-muted-foreground">Select a program to configure your active learning path.</p>
             
-            <div className="space-y-2.5 pt-2">
-              {["Cook Helper", "Galley Utility", "Kitchen Steward"].map((role) => (
+            <div className="space-y-2.5 pt-2 max-h-[220px] overflow-y-auto pr-1">
+              {allPrograms.map((program) => (
                 <button
-                  key={role}
-                  onClick={() => setSelectedRole(role)}
-                  className={`w-full text-left px-4 py-3 rounded-xl border text-sm font-semibold transition-all duration-200 ${
-                    selectedRole === role
+                  key={program.id}
+                  onClick={() => selectProgram(program.id)}
+                  className={`w-full text-left px-4 py-3 rounded-xl border text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                    currentProgram?.id === program.id
                       ? "bg-primary/10 border-primary text-primary shadow-lg shadow-primary/5"
                       : "bg-slate-950/50 border-slate-850 text-slate-400 hover:border-slate-700 hover:text-white"
                   }`}
                 >
-                  {role}
+                  {program.name}
                 </button>
               ))}
             </div>
@@ -360,15 +373,15 @@ export default function ListeningPracticePage() {
               <BookOpen className="h-4 w-4" />
               <span className="text-xs font-bold uppercase tracking-wider">Step 2: Choose Lesson</span>
             </div>
-            <h2 className="font-display text-lg font-bold text-white">Select Listening Lesson</h2>
+            <h2 className="font-display text-lg font-bold text-white">Select Lesson</h2>
             <p className="text-xs text-muted-foreground">Each lesson covers different topics & questions.</p>
             
-            <div className="space-y-2.5 pt-2">
+            <div className="space-y-2.5 pt-2 max-h-[220px] overflow-y-auto pr-1">
               {lessons.map((lesson, idx) => (
                 <button
                   key={idx}
                   onClick={() => setSelectedLesson(idx)}
-                  className={`w-full text-left p-3.5 rounded-xl border transition-all duration-200 ${
+                  className={`w-full text-left p-3.5 rounded-xl border transition-all duration-200 cursor-pointer ${
                     selectedLesson === idx
                       ? "bg-primary/10 border-primary text-primary shadow-lg shadow-primary/5"
                       : "bg-slate-950/50 border-slate-850 text-slate-400 hover:border-slate-700 hover:text-white"
@@ -396,8 +409,8 @@ export default function ListeningPracticePage() {
             
             <div className="bg-slate-950/80 border border-slate-850 p-4 rounded-xl space-y-2 mt-2">
               <div className="flex justify-between text-xs">
-                <span className="text-slate-500">Selected Category:</span>
-                <span className="text-slate-300 font-semibold">{selectedRole}</span>
+                <span className="text-slate-500">Selected Path:</span>
+                <span className="text-slate-300 font-semibold">{programName || "None"}</span>
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-slate-500">Selected Lesson:</span>
@@ -412,8 +425,8 @@ export default function ListeningPracticePage() {
 
           <button
             onClick={loadLesson}
-            disabled={loadingLesson}
-            className="w-full mt-6 py-3.5 px-4 rounded-xl text-sm font-bold text-background bg-primary hover:bg-primary/90 hover:scale-[1.02] shadow-lg shadow-primary/20 transition-all flex items-center justify-center space-x-2"
+            disabled={loadingLesson || !currentProgram}
+            className="w-full mt-6 py-3.5 px-4 rounded-xl text-sm font-bold text-background bg-primary hover:bg-primary/90 hover:scale-[1.02] shadow-lg shadow-primary/20 transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
           >
             {loadingLesson ? (
               <>
@@ -443,7 +456,7 @@ export default function ListeningPracticePage() {
                   <Headphones className="h-8 w-8" />
                 </div>
                 <h3 className="font-display font-bold text-lg text-white">Lesson Player</h3>
-                <p className="text-xs text-muted-foreground">Playing {selectedRole} &bull; Lesson {selectedLesson + 1}</p>
+                <p className="text-xs text-muted-foreground">Playing {programName} &bull; Lesson {selectedLesson + 1}</p>
               </div>
 
               {/* Current Speaker Display */}
@@ -456,7 +469,6 @@ export default function ListeningPracticePage() {
                     }`}>
                       {turns[currentTurnIndex].speaker === "Q" ? "Interviewer" : "Applicant (Ahmad)"}
                     </div>
-                    {/* Tiny animated waveform */}
                     {isPlaying && (
                       <div className="flex items-center justify-center space-x-1.5 h-4 mt-2">
                         {[1, 2, 3, 4, 5].map((bar) => (
@@ -477,7 +489,7 @@ export default function ListeningPracticePage() {
                 <div className="flex items-center justify-center space-x-4">
                   <button
                     onClick={handlePrev}
-                    className="p-3 rounded-xl bg-slate-950 border border-slate-850 text-slate-400 hover:text-white hover:border-slate-700 transition-all"
+                    className="p-3 rounded-xl bg-slate-950 border border-slate-850 text-slate-400 hover:text-white hover:border-slate-700 transition-all cursor-pointer"
                     title="Previous Turn"
                   >
                     <SkipBack className="h-4.5 w-4.5" />
@@ -485,7 +497,7 @@ export default function ListeningPracticePage() {
 
                   <button
                     onClick={handlePlayPause}
-                    className="p-4 rounded-full bg-primary text-background hover:scale-105 transition-all shadow-lg shadow-primary/20"
+                    className="p-4 rounded-full bg-primary text-background hover:scale-105 transition-all shadow-lg shadow-primary/20 cursor-pointer"
                     title={isPlaying ? "Pause" : "Play"}
                   >
                     {isPlaying ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current ml-0.5" />}
@@ -493,7 +505,7 @@ export default function ListeningPracticePage() {
 
                   <button
                     onClick={stopPlayback}
-                    className="p-3 rounded-xl bg-slate-950 border border-slate-850 text-slate-400 hover:text-white hover:border-slate-700 transition-all"
+                    className="p-3 rounded-xl bg-slate-950 border border-slate-850 text-slate-400 hover:text-white hover:border-slate-700 transition-all cursor-pointer"
                     title="Stop Playback"
                   >
                     <Square className="h-4.5 w-4.5 fill-current" />
@@ -501,7 +513,7 @@ export default function ListeningPracticePage() {
 
                   <button
                     onClick={handleNext}
-                    className="p-3 rounded-xl bg-slate-950 border border-slate-850 text-slate-400 hover:text-white hover:border-slate-700 transition-all"
+                    className="p-3 rounded-xl bg-slate-950 border border-slate-850 text-slate-400 hover:text-white hover:border-slate-700 transition-all cursor-pointer"
                     title="Next Turn"
                   >
                     <SkipForward className="h-4.5 w-4.5" />
@@ -516,7 +528,7 @@ export default function ListeningPracticePage() {
                       <button
                         key={speed}
                         onClick={() => handleSpeedChange(speed)}
-                        className={`py-1.5 text-xs font-bold rounded-lg border transition-all ${
+                        className={`py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
                           playbackSpeed === speed
                             ? "bg-primary/10 border-primary text-primary"
                             : "bg-slate-950 border-slate-850 text-slate-400 hover:border-slate-700"
@@ -534,7 +546,7 @@ export default function ListeningPracticePage() {
                 <button
                   onClick={handleExportMP3}
                   disabled={exporting}
-                  className="w-full flex items-center justify-center space-x-2 py-3 px-4 rounded-xl text-xs font-bold text-slate-200 bg-slate-950 border border-slate-850 hover:border-accent hover:text-accent transition-all duration-200"
+                  className="w-full flex items-center justify-center space-x-2 py-3 px-4 rounded-xl text-xs font-bold text-slate-200 bg-slate-950 border border-slate-850 hover:border-accent hover:text-accent transition-all duration-200 cursor-pointer"
                 >
                   {exporting ? (
                     <>
@@ -564,7 +576,7 @@ export default function ListeningPracticePage() {
               
               <button
                 onClick={() => setShowTranscript(!showTranscript)}
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-400 hover:text-white transition-colors"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
                 {showTranscript ? (
                   <>
@@ -632,7 +644,7 @@ export default function ListeningPracticePage() {
                 </p>
                 <button
                   onClick={() => setShowTranscript(true)}
-                  className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-white hover:bg-slate-800"
+                  className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
                 >
                   Reveal Transcript
                 </button>

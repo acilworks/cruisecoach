@@ -11,22 +11,25 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { questionId, userTranscript, role } = body;
+    const { questionId, userTranscript } = body;
 
-    if (!questionId || !role) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    if (!questionId) {
+      return NextResponse.json({ error: "Question ID is required" }, { status: 400 });
     }
 
     const question = await prisma.question.findUnique({
       where: { id: questionId },
+      include: { trainingProgram: true },
     });
 
     if (!question) {
       return NextResponse.json({ error: "Question not found" }, { status: 404 });
     }
 
+    const programName = question.trainingProgram?.name || "Cruise Candidate";
+
     const evaluation = await evaluateAnswer(
-      role,
+      programName,
       question.questionText,
       question.sampleAnswer,
       question.keywords,

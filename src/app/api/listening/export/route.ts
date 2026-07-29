@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/db";
 import { listeningWorkflow, startEvent, stopEvent } from "@/lib/listeningWorkflow";
 import { getTTSBuffer } from "@/lib/ttsHelper";
 import fs from "fs/promises";
@@ -6,11 +7,11 @@ import path from "path";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const role = searchParams.get("role");
+  const programId = searchParams.get("programId");
   const lessonIndexStr = searchParams.get("lessonIndex");
 
-  if (!role || !lessonIndexStr) {
-    return NextResponse.json({ error: "Role and lessonIndex are required" }, { status: 400 });
+  if (!programId || !lessonIndexStr) {
+    return NextResponse.json({ error: "programId and lessonIndex are required" }, { status: 400 });
   }
 
   const lessonIndex = parseInt(lessonIndexStr, 10);
@@ -19,9 +20,17 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    // Look up the program details
+    const program = await prisma.trainingProgram.findUnique({
+      where: { id: programId }
+    });
+    if (!program) {
+      return NextResponse.json({ error: "Program not found" }, { status: 404 });
+    }
+
     // 1. Run the workflow to get the dialogue turns
     const { sendEvent, stream } = listeningWorkflow.createContext();
-    sendEvent(startEvent.with({ role, lessonIndex }));
+    sendEvent(startEvent.with({ programId, lessonIndex }));
     const results = await stream.until(stopEvent).toArray();
     const workflowData = results[results.length - 1].data;
     
@@ -66,7 +75,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(new Uint8Array(finalBuffer), {
       headers: {
         "Content-Type": "audio/mpeg",
-        "Content-Disposition": `attachment; filename="listening_practice_${role.replace(/\s+/g, "_")}_lesson_${lessonIndex + 1}.mp3"`,
+        "Content-Disposition": `attachment; filename="listening_practice_${program.name.replace(/\s+/g, "_")}_lesson_${lessonIndex + 1}.mp3"`,
       },
     });
   } catch (error: any) {

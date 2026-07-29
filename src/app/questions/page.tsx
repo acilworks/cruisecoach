@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { 
   Database, 
   Plus, 
@@ -14,10 +14,15 @@ import {
   Trash2
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useProgram } from "@/contexts/ProgramContext";
 
 interface Question {
   id: string;
-  role: string;
+  trainingProgramId: string;
+  trainingProgram?: {
+    id: string;
+    name: string;
+  };
   category: string;
   difficulty: string;
   questionText: string;
@@ -30,6 +35,7 @@ interface Question {
 
 export default function QuestionBank() {
   const { user } = useAuth();
+  const { allPrograms, currentProgram } = useProgram();
   const isAdmin = user?.role === "admin";
   const [questions, setQuestions] = useState<Question[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -39,7 +45,7 @@ export default function QuestionBank() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
   
-  const [role, setRole] = useState("Cook Helper");
+  const [trainingProgramId, setTrainingProgramId] = useState("");
   const [category, setCategory] = useState("Technical");
   const [difficulty, setDifficulty] = useState("Medium");
   const [questionText, setQuestionText] = useState("");
@@ -55,8 +61,16 @@ export default function QuestionBank() {
   // Track expanded question IDs (to show sample answers)
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
-  const fetchQuestions = async () => {
+  // Set initial program in form on mount
+  useEffect(() => {
+    if (allPrograms.length > 0 && !trainingProgramId) {
+      setTrainingProgramId(allPrograms[0].id);
+    }
+  }, [allPrograms, trainingProgramId]);
+
+  const fetchQuestions = useCallback(async () => {
     try {
+      setIsLoading(true);
       const res = await fetch("/api/questions");
       if (res.ok) {
         const data = await res.json();
@@ -67,12 +81,18 @@ export default function QuestionBank() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchQuestions();
-  }, []);
+  }, [fetchQuestions]);
+
+  // Set default tab to current contextual program if active
+  useEffect(() => {
+    if (currentProgram) {
+      setActiveTab(currentProgram.name);
+    }
+  }, [currentProgram]);
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => {
@@ -88,7 +108,7 @@ export default function QuestionBank() {
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!questionText || !sampleAnswer || !keywords) {
+    if (!trainingProgramId || !questionText || !sampleAnswer || !keywords) {
       setErrorMsg("Please fill out all required fields.");
       return;
     }
@@ -98,7 +118,7 @@ export default function QuestionBank() {
     setSuccessMsg("");
 
     const payload = {
-      role,
+      trainingProgramId,
       category,
       difficulty,
       questionText,
@@ -128,7 +148,6 @@ export default function QuestionBank() {
             : "Question added successfully to the bank!"
         );
         resetForm();
-        // Refresh list
         fetchQuestions();
       } else {
         const err = await res.json();
@@ -143,7 +162,7 @@ export default function QuestionBank() {
 
   const startEdit = (q: Question) => {
     setEditingQuestionId(q.id);
-    setRole(q.role);
+    setTrainingProgramId(q.trainingProgramId);
     setCategory(q.category);
     setDifficulty(q.difficulty);
     setQuestionText(q.questionText);
@@ -160,7 +179,7 @@ export default function QuestionBank() {
   const resetForm = () => {
     setShowAddForm(false);
     setEditingQuestionId(null);
-    setRole("Cook Helper");
+    setTrainingProgramId(allPrograms.length > 0 ? allPrograms[0].id : "");
     setCategory("Technical");
     setDifficulty("Medium");
     setQuestionText("");
@@ -197,16 +216,18 @@ export default function QuestionBank() {
 
   const filteredQuestions = activeTab === "All" 
     ? questions 
-    : questions.filter(q => q.role === activeTab);
+    : questions.filter(q => q.trainingProgram?.name === activeTab);
 
   if (isLoading) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center py-20">
         <Loader2 className="h-10 w-10 text-primary animate-spin" />
-        <p className="mt-4 text-sm text-muted-foreground animate-pulse">Inspecting storage lockers, loading question templates...</p>
+        <p className="mt-4 text-sm text-muted-foreground animate-pulse font-display font-semibold uppercase tracking-widest text-center">Loading question templates...</p>
       </div>
     );
   }
+
+  const tabs = ["All", ...allPrograms.map((p) => p.name)];
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full flex-1 space-y-8 page-fade-in">
@@ -234,7 +255,7 @@ export default function QuestionBank() {
                 setShowAddForm(true);
               }
             }}
-            className="flex items-center justify-center space-x-1.5 py-2.5 px-4 rounded-xl text-sm font-semibold text-background bg-primary hover:bg-primary/90 transition-all shadow-lg hover:shadow-primary/10 hover:scale-[1.02]"
+            className="flex items-center justify-center space-x-1.5 py-2.5 px-4 rounded-xl text-sm font-semibold text-background bg-primary hover:bg-primary/90 transition-all shadow-lg hover:shadow-primary/10 hover:scale-[1.02] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>{editingQuestionId ? "Cancel Edit" : "Add New Question"}</span>
@@ -266,15 +287,15 @@ export default function QuestionBank() {
             
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-350">Target Role</label>
+                <label className="block text-xs font-semibold text-slate-350">Target Program</label>
                 <select 
-                  value={role} 
-                  onChange={(e) => setRole(e.target.value)}
+                  value={trainingProgramId} 
+                  onChange={(e) => setTrainingProgramId(e.target.value)}
                   className="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-primary/45 focus:ring-1 focus:ring-primary/25 text-xs text-slate-200"
                 >
-                  <option value="Cook Helper">Cook Helper</option>
-                  <option value="Galley Utility">Galley Utility</option>
-                  <option value="Kitchen Steward">Kitchen Steward</option>
+                  {allPrograms.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
                 </select>
               </div>
 
@@ -365,14 +386,14 @@ export default function QuestionBank() {
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="py-2 px-4 rounded-lg text-xs font-semibold text-muted-foreground hover:text-white transition-colors"
+                  className="py-2 px-4 rounded-lg text-xs font-semibold text-muted-foreground hover:text-white transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="py-2 px-5 rounded-lg text-xs font-semibold text-background bg-primary hover:bg-primary/95 transition-all disabled:opacity-50"
+                  className="py-2 px-5 rounded-lg text-xs font-semibold text-background bg-primary hover:bg-primary/95 transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmitting ? "Saving..." : (editingQuestionId ? "Update Question" : "Save Question")}
                 </button>
@@ -384,12 +405,12 @@ export default function QuestionBank() {
       )}
 
       {/* FILTER TABS */}
-      <div className="flex space-x-2 border-b border-[rgba(38,79,130,0.15)] pb-1.5">
-        {["All", "Cook Helper", "Galley Utility", "Kitchen Steward"].map((tab) => (
+      <div className="flex space-x-2 border-b border-[rgba(38,79,130,0.15)] pb-1.5 overflow-x-auto">
+        {tabs.map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+            className={`px-4 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
               activeTab === tab
                 ? "bg-slate-900 text-primary border-b-2 border-primary"
                 : "text-muted-foreground hover:text-slate-300"
@@ -414,8 +435,8 @@ export default function QuestionBank() {
                   <div className="space-y-2.5">
                     {/* Meta info */}
                     <div className="flex items-center space-x-2 text-[10px]">
-                      <span className="bg-slate-950 border border-slate-800 text-slate-400 px-2 py-0.5 rounded">
-                        {q.role}
+                      <span className="bg-slate-950 border border-slate-800 text-slate-400 px-2 py-0.5 rounded font-semibold">
+                        {q.trainingProgram?.name || "Unassigned"}
                       </span>
                       <span className="bg-slate-950 border border-slate-800 text-slate-400 px-2 py-0.5 rounded">
                         {q.category}
@@ -448,14 +469,14 @@ export default function QuestionBank() {
                       <>
                         <button
                           onClick={() => startEdit(q)}
-                          className="p-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-primary/20 text-muted-foreground hover:text-primary transition-all"
+                          className="p-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-primary/20 text-muted-foreground hover:text-primary transition-all cursor-pointer"
                           title="Edit Question"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           onClick={() => handleDeleteQuestion(q.id)}
-                          className="p-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-destructive/20 text-muted-foreground hover:text-destructive transition-all"
+                          className="p-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-destructive/20 text-muted-foreground hover:text-destructive transition-all cursor-pointer"
                           title="Delete Question"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -464,7 +485,7 @@ export default function QuestionBank() {
                     )}
                     <button
                       onClick={() => toggleExpand(q.id)}
-                      className="p-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-primary/20 text-muted-foreground hover:text-primary transition-all"
+                      className="p-2 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-primary/20 text-muted-foreground hover:text-primary transition-all cursor-pointer"
                       title={isExpanded ? "Hide Answer Details" : "View Answer Details"}
                     >
                       {isExpanded ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -474,7 +495,7 @@ export default function QuestionBank() {
 
                 {/* EXPANDABLE SECTION (KEYWORDS AND SAMPLE ANSWER) */}
                 {isExpanded && (
-                  <div className="mt-4 pt-4 border-t border-slate-850/60 space-y-3.5 page-fade-in">
+                  <div className="mt-4 pt-4 border-t border-slate-855 space-y-3.5 page-fade-in">
                     {/* Keywords */}
                     <div className="flex items-center space-x-2 text-xs">
                       <Tag className="h-3.5 w-3.5 text-accent shrink-0" />
@@ -501,7 +522,7 @@ export default function QuestionBank() {
                       </div>
                       {q.sampleAnswerIn && (
                         <div className="space-y-1 p-3 rounded-lg bg-slate-950/60 border border-slate-850 text-xs">
-                          <div className="font-semibold text-slate-350 flex items-center space-x-1">
+                          <div className="font-semibold text-slate-355 flex items-center space-x-1">
                             <BookOpen className="h-3.5 w-3.5 text-accent" />
                             <span>Jawaban Ideal (ID):</span>
                           </div>
@@ -519,7 +540,7 @@ export default function QuestionBank() {
           })
         ) : (
           <div className="py-20 text-center text-sm text-muted-foreground border border-dashed border-slate-800 rounded-2xl">
-            No questions found. Try adding a new question above.
+            No questions found for the selected program.
           </div>
         )}
       </div>

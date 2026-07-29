@@ -42,7 +42,11 @@ interface Answer {
 
 interface Session {
   id: string;
-  role: string;
+  trainingProgramId: string;
+  trainingProgram?: {
+    id: string;
+    name: string;
+  };
   overallScore: number;
   createdAt: string;
   answers: Answer[];
@@ -169,7 +173,7 @@ export default function SessionReport({ params }: { params: Promise<{ id: string
 
           <div className="space-y-2">
             <span className="text-[10px] bg-primary/10 text-primary border border-primary/20 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
-              {session.role}
+              {session.trainingProgram?.name || "Mock"}
             </span>
             <h1 className="font-display text-2xl font-bold text-white">
               Evaluation Report

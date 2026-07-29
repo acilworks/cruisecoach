@@ -10,11 +10,12 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const role = searchParams.get("role");
+    const programId = searchParams.get("programId");
 
     const questions = await prisma.question.findMany({
-      where: role ? { role } : undefined,
+      where: programId ? { trainingProgramId: programId } : undefined,
       orderBy: { createdAt: "asc" },
+      include: { trainingProgram: true }
     });
 
     return NextResponse.json(questions);
@@ -32,15 +33,15 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { role, category, difficulty, questionText, questionTextIn, sampleAnswer, sampleAnswerIn, keywords } = body;
+    const { trainingProgramId, category, difficulty, questionText, questionTextIn, sampleAnswer, sampleAnswerIn, keywords } = body;
 
-    if (!role || !category || !difficulty || !questionText || !sampleAnswer || !keywords) {
+    if (!trainingProgramId || !category || !difficulty || !questionText || !sampleAnswer || !keywords) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
     const question = await prisma.question.create({
       data: {
-        role,
+        trainingProgramId,
         category,
         difficulty,
         questionText,
@@ -66,16 +67,16 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
-    const { id, role, category, difficulty, questionText, questionTextIn, sampleAnswer, sampleAnswerIn, keywords } = body;
+    const { id, trainingProgramId, category, difficulty, questionText, questionTextIn, sampleAnswer, sampleAnswerIn, keywords } = body;
 
-    if (!id || !role || !category || !difficulty || !questionText || !sampleAnswer || !keywords) {
+    if (!id || !trainingProgramId || !category || !difficulty || !questionText || !sampleAnswer || !keywords) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
     const question = await prisma.question.update({
       where: { id },
       data: {
-        role,
+        trainingProgramId,
         category,
         difficulty,
         questionText,

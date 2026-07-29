@@ -2,17 +2,24 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getUserFromCookies } from "@/lib/auth";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const user = await getUserFromCookies();
     if (!user || user.status !== "ACTIVE") {
       return NextResponse.json({ error: "Forbidden. Account is not active." }, { status: 403 });
     }
 
+    const { searchParams } = new URL(request.url);
+    const programId = searchParams.get("programId");
+
     const sessions = await prisma.interviewSession.findMany({
-      where: { userId: user.id },
+      where: { 
+        userId: user.id,
+        trainingProgramId: programId || undefined
+      },
       orderBy: { createdAt: "desc" },
       include: {
+        trainingProgram: true,
         answers: {
           include: {
             question: true,
@@ -48,15 +55,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Forbidden. Account is not active." }, { status: 403 });
     }
     const body = await request.json();
-    const { role, overallScore, answers } = body;
+    const { trainingProgramId, overallScore, answers } = body;
 
-    if (!role || overallScore === undefined || !answers || !Array.isArray(answers)) {
+    if (!trainingProgramId || overallScore === undefined || !answers || !Array.isArray(answers)) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
     const session = await prisma.interviewSession.create({
       data: {
-        role,
+        trainingProgramId,
         overallScore: Math.round(overallScore),
         userId: user.id,
         answers: {

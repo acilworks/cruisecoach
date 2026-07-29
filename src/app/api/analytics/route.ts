@@ -2,17 +2,24 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getUserFromCookies } from "@/lib/auth";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const user = await getUserFromCookies();
     if (!user || user.status !== "ACTIVE") {
       return NextResponse.json({ error: "Forbidden. Account is not active." }, { status: 403 });
     }
 
+    const { searchParams } = new URL(request.url);
+    const programId = searchParams.get("programId");
+
     const sessions = await prisma.interviewSession.findMany({
-      where: { userId: user.id },
+      where: { 
+        userId: user.id,
+        trainingProgramId: programId || undefined
+      },
       orderBy: { createdAt: "asc" },
       include: {
+        trainingProgram: true,
         answers: true,
       },
     });
@@ -86,7 +93,7 @@ export async function GET() {
     // Score history for trends chart
     const scoreHistory = sessions.map((s) => ({
       id: s.id,
-      role: s.role,
+      role: s.trainingProgram?.name || "Mock Interview",
       score: s.overallScore,
       date: s.createdAt.toISOString().split("T")[0],
     }));

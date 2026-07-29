@@ -16,6 +16,7 @@ export async function getUserFromCookies(): Promise<{
   name: string;
   role: string;
   status: string;
+  defaultTrainingProgramId: string | null;
 } | null> {
   try {
     const cookieStore = await cookies();
@@ -27,7 +28,7 @@ export async function getUserFromCookies(): Promise<{
 
     const user = await prisma.user.findUnique({
       where: { id: userIdCookie.value },
-      select: { id: true, username: true, name: true, role: true, status: true },
+      select: { id: true, username: true, name: true, role: true, status: true, defaultTrainingProgramId: true },
     });
 
     return user;

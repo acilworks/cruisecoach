@@ -164,6 +164,39 @@ const questions = [
     sampleAnswer: "I would immediately point out the danger to them nicely to prevent an accident. If there is a spill, I would place a 'Wet Floor' sign and clean it up immediately. I believe in a 'Safety First' culture, so I would also report any persistent unsafe behaviors or hazards to the supervisor.",
     sampleAnswerIn: "Saya akan segera mengingatkan bahaya tersebut kepada mereka dengan baik untuk mencegah kecelakaan. Jika ada tumpahan cairan, saya akan memasang papan tanda 'Wet Floor' dan segera membersihkannya. Saya percaya pada budaya 'Keselamatan Utama', sehingga saya juga akan melaporkan perilaku tidak aman yang terus berulang atau bahaya lainnya kepada pengawas.",
     keywords: "safety first, spill cleanup, wet floor sign, alert colleague, report hazards"
+  },
+  // WAITERS QUESTIONS
+  {
+    role: "Waiters",
+    category: "General",
+    difficulty: "Easy",
+    questionText: "Tell me about your experience as a waiter and why you want to work on a cruise ship.",
+    questionTextIn: "Ceritakan tentang pengalaman Anda sebagai pramusaji dan mengapa Anda ingin bekerja di kapal pesiar.",
+    sampleAnswer: "I have worked as a waiter in a fine dining restaurant for two years. I am skilled in table setting, guest service, and order taking. I want to work on a cruise ship to experience a high-standard hospitality environment and meet international guests.",
+    sampleAnswerIn: "Saya telah bekerja sebagai pramusaji di restoran berkelas selama dua tahun. Saya terampil dalam penataan meja, pelayanan tamu, dan pencatatan pesanan. Saya ingin bekerja di kapal pesiar untuk merasakan lingkungan perhotelan berstandar tinggi dan melayani tamu internasional.",
+    keywords: "waiter, fine dining, guest service, table setting"
+  },
+  // HOUSEKEEPING QUESTIONS
+  {
+    role: "Housekeeping Attendant",
+    category: "General",
+    difficulty: "Easy",
+    questionText: "What are the standard cleaning procedures for guest cabins on a cruise ship?",
+    questionTextIn: "Bagaimana prosedur pembersihan standar untuk kabin tamu di kapal pesiar?",
+    sampleAnswer: "The cleaning procedures involve stripping and remaking beds, dusting all surfaces, cleaning the bathroom thoroughly, vacuuming the carpet, replenishing towels and amenities, and conducting a final inspection to meet cruise standards.",
+    sampleAnswerIn: "Prosedur pembersihan meliputi melepas dan merapikan tempat tidur, membersihkan debu di semua permukaan, membersihkan kamar mandi secara menyeluruh, menyedot debu karpet, mengisi ulang handuk dan fasilitas kamar, serta melakukan pemeriksaan akhir untuk memenuhi standar kapal.",
+    keywords: "guest cabins, strip beds, dust surfaces, vacuum, towels"
+  },
+  // LAUNDRY QUESTIONS
+  {
+    role: "Laundry Technician",
+    category: "General",
+    difficulty: "Easy",
+    questionText: "How do you handle different fabric types and chemical detergents in a ship laundry?",
+    questionTextIn: "Bagaimana Anda menangani berbagai jenis kain dan detergen kimia di binatu kapal?",
+    sampleAnswer: "I sort linens and fabrics by color and material, adjust washing temperatures accordingly, use correct ratios of chemical detergents, and strictly follow safety data sheets for handling laundry chemicals.",
+    sampleAnswerIn: "Saya memilah linen dan kain berdasarkan warna dan bahan, menyesuaikan suhu pencucian, menggunakan rasio detergen kimia yang tepat, dan mematuhi lembar data keselamatan (SDS) untuk penanganan bahan kimia binatu.",
+    keywords: "fabric types, sort linens, laundry chemicals, detergent ratio"
   }
 ];
 
@@ -188,12 +221,46 @@ async function main() {
   });
   console.log(`Seeded admin user (Username: ${adminUsername})`);
 
-  for (const q of questions) {
-    const question = await prisma.question.upsert({
-      where: { id: "" }, // Dummy where since we want to create them if they don't exist
-      update: {},
+  // Seed training programs
+  const programsToSeed = [
+    { name: "Galley Steward", description: "Learn USPH sanitation standards, waste management (MARPOL), and kitchen stewarding operations." },
+    { name: "Cook Helper", description: "Master kitchen preparation, station organization, cooking temperatures, and professional knife skills." },
+    { name: "Waiters", description: "Learn restaurant table setting, guest hosting, beverage service, and international dining etiquette." },
+    { name: "Housekeeping Attendant", description: "Master guest cabin cleaning, turn-down service, laundry management, and sanitation guidelines." },
+    { name: "Laundry Technician", description: "Master heavy laundry operation, chemical safety, fabric care, and clothing pressing procedures." }
+  ];
+
+  console.log("Seeding training programs...");
+  const programMap: { [name: string]: string } = {};
+
+  for (const p of programsToSeed) {
+    const program = await prisma.trainingProgram.upsert({
+      where: { name: p.name },
+      update: { description: p.description },
       create: {
-        role: q.role,
+        name: p.name,
+        description: p.description,
+        isActive: true,
+      },
+    });
+    programMap[p.name] = program.id;
+  }
+
+  for (const q of questions) {
+    let programName = q.role;
+    if (q.role === "Galley Utility" || q.role === "Kitchen Steward") {
+      programName = "Galley Steward";
+    }
+
+    const trainingProgramId = programMap[programName];
+    if (!trainingProgramId) {
+      console.warn(`Warning: Program ${programName} not found in map, skipping question.`);
+      continue;
+    }
+
+    await prisma.question.create({
+      data: {
+        trainingProgramId,
         category: q.category,
         difficulty: q.difficulty,
         questionText: q.questionText,
@@ -203,7 +270,7 @@ async function main() {
         keywords: q.keywords,
       },
     });
-    console.log(`Created question for ${q.role} (ID: ${question.id})`);
+    console.log(`Created question for ${programName}`);
   }
   console.log("Seeding finished.");
 }

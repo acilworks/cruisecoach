@@ -9,11 +9,11 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
-  const role = searchParams.get("role");
+  const programId = searchParams.get("programId");
   const lessonIndexStr = searchParams.get("lessonIndex");
 
-  if (!role || !lessonIndexStr) {
-    return NextResponse.json({ error: "Role and lessonIndex are required" }, { status: 400 });
+  if (!programId || !lessonIndexStr) {
+    return NextResponse.json({ error: "programId and lessonIndex are required" }, { status: 400 });
   }
 
   const lessonIndex = parseInt(lessonIndexStr, 10);
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const { sendEvent, stream } = listeningWorkflow.createContext();
-    sendEvent(startEvent.with({ role, lessonIndex }));
+    sendEvent(startEvent.with({ programId, lessonIndex }));
     const results = await stream.until(stopEvent).toArray();
     const data = results[results.length - 1].data;
     

@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ship, History, Database, LayoutDashboard, LogOut, LogIn, User, Headphones, Users } from "lucide-react";
+import { Ship, History, Database, LayoutDashboard, LogOut, LogIn, User, Headphones, Users, GraduationCap, ChevronDown, Check, Star, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useProgram } from "@/contexts/ProgramContext";
+import { useState } from "react";
 
 export default function Navbar() {
   const pathname = usePathname();
   const { user, isLoading, logout } = useAuth();
+  const { currentProgram, allPrograms, selectProgram, setDefaultProgram } = useProgram();
+  const [isProgramDropdownOpen, setIsProgramDropdownOpen] = useState(false);
+  const [defaultSavingId, setDefaultSavingId] = useState<string | null>(null);
 
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -18,13 +23,16 @@ export default function Navbar() {
 
   const activeNavItems = [
     ...navItems,
-    ...(user?.role === "admin" ? [{ href: "/admin/users", label: "User Management", icon: Users }] : [])
+    ...(user?.role === "admin" ? [
+      { href: "/admin/users", label: "User Management", icon: Users },
+      { href: "/admin/programs", label: "Training Programs", icon: GraduationCap }
+    ] : [])
   ];
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-[rgba(38,79,130,0.3)] bg-[rgba(6,13,23,0.7)] backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        
+
         {/* LOGO */}
         <Link href="/" className="flex items-center space-x-2.5 group">
           <div className="p-2 rounded-xl bg-gradient-to-br from-primary to-secondary text-background shadow-lg shadow-primary/20 group-hover:scale-105 transition-transform duration-200">
@@ -32,11 +40,11 @@ export default function Navbar() {
           </div>
           <div className="flex flex-col">
             <span className="font-display font-bold text-lg leading-tight bg-gradient-to-r from-primary via-accent to-secondary bg-clip-text text-transparent group-hover:opacity-90 transition-opacity">
-              Cruise Coach
+              CIC
             </span>
-            <span className="text-[10px] text-muted-foreground uppercase tracking-widest leading-none mt-0.5">
+            {/* <span className="text-[10px] text-muted-foreground uppercase tracking-widest leading-none mt-0.5">
               Interview Simulator
-            </span>
+            </span> */}
           </div>
         </Link>
 
@@ -47,16 +55,15 @@ export default function Navbar() {
               {activeNavItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href));
-                
+
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
-                      isActive
-                        ? "bg-gradient-to-r from-[rgba(0,229,255,0.1)] to-[rgba(59,130,246,0.1)] text-primary border border-[rgba(0,229,255,0.2)] shadow-sm"
-                        : "text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.03)] border border-transparent"
-                    }`}
+                    className={`flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${isActive
+                      ? "bg-gradient-to-r from-[rgba(0,229,255,0.1)] to-[rgba(59,130,246,0.1)] text-primary border border-[rgba(0,229,255,0.2)] shadow-sm"
+                      : "text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.03)] border border-transparent"
+                      }`}
                   >
                     <Icon className={`h-4.5 w-4.5 ${isActive ? "text-primary" : "text-muted-foreground"}`} />
                     <span className="hidden sm:inline">{item.label}</span>
@@ -64,6 +71,84 @@ export default function Navbar() {
                 );
               })}
             </nav>
+          )}
+
+          {/* PROGRAM SELECTOR DROPDOWN */}
+          {user && user.status === "ACTIVE" && currentProgram && (
+            <div className="relative">
+              <button
+                onClick={() => setIsProgramDropdownOpen(!isProgramDropdownOpen)}
+                className="flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-350 hover:text-white bg-slate-900/60 hover:bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all cursor-pointer select-none"
+              >
+                <GraduationCap className="h-4.5 w-4.5 text-primary" />
+                <span className="max-w-[120px] truncate hidden md:inline">{currentProgram.name}</span>
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+              </button>
+
+              {isProgramDropdownOpen && (
+                <>
+                  {/* Backdrop to close */}
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setIsProgramDropdownOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-64 rounded-xl border border-slate-800 bg-slate-950/95 backdrop-blur-md shadow-2xl p-2 z-50 space-y-1 page-fade-in">
+                    <div className="px-3 py-1.5 text-[9px] uppercase tracking-wider font-extrabold text-muted-foreground border-b border-slate-900 mb-1">
+                      Select Training Program
+                    </div>
+                    {allPrograms.map((p) => {
+                      const isSelected = p.id === currentProgram.id;
+                      const isDefault = p.id === user?.defaultTrainingProgramId;
+                      const isSaving = defaultSavingId === p.id;
+
+                      return (
+                        <div
+                          key={p.id}
+                          className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${isSelected
+                            ? "bg-primary/10 text-primary border border-primary/10"
+                            : "text-slate-350 hover:bg-slate-900/60 hover:text-white border border-transparent"
+                            }`}
+                        >
+                          <button
+                            onClick={() => {
+                              selectProgram(p.id);
+                              setIsProgramDropdownOpen(false);
+                            }}
+                            className="flex-1 text-left truncate cursor-pointer pr-2"
+                            title={p.description || p.name}
+                          >
+                            {p.name}
+                          </button>
+
+                          <div className="flex items-center space-x-1.5 shrink-0">
+                            {isSelected && <Check className="h-3.5 w-3.5 text-primary" />}
+                            <button
+                              onClick={async () => {
+                                if (isSaving) return;
+                                setDefaultSavingId(p.id);
+                                await setDefaultProgram(p.id);
+                                setDefaultSavingId(null);
+                              }}
+                              className={`p-1 rounded hover:bg-slate-800 transition-all cursor-pointer ${isDefault
+                                ? "text-amber-400"
+                                : "text-slate-600 hover:text-amber-400/80"
+                                }`}
+                              title={isDefault ? "Preferred default program" : "Set as default program"}
+                            >
+                              {isSaving ? (
+                                <Loader2 className="h-3 w-3 animate-spin text-amber-400" />
+                              ) : (
+                                <Star className={`h-3 w-3 ${isDefault ? "fill-amber-400" : ""}`} />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
           )}
 
           {/* USER SECTION */}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSpeech } from "@/hooks/useSpeech";
+import { useProgram } from "@/contexts/ProgramContext";
 import { 
   Volume2, 
   VolumeX, 
@@ -12,12 +13,13 @@ import {
   CheckCircle2, 
   Send,
   AlertCircle,
-  Languages
+  Languages,
+  ArrowLeft
 } from "lucide-react";
 
 interface Question {
   id: string;
-  role: string;
+  trainingProgramId: string;
   category: string;
   difficulty: string;
   questionText: string;
@@ -45,7 +47,11 @@ interface AnswerEvaluation {
 function InterviewSimulatorContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const role = searchParams.get("role") || "Cook Helper";
+  const { currentProgram, allPrograms } = useProgram();
+
+  const programId = searchParams.get("programId") || currentProgram?.id;
+  const activeProgram = allPrograms.find((p) => p.id === programId) || currentProgram;
+  const programName = activeProgram?.name || "Mock";
 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -72,9 +78,15 @@ function InterviewSimulatorContent() {
 
   // Load questions
   useEffect(() => {
+    if (!programId) {
+      setIsLoading(false);
+      return;
+    }
+
     async function loadQuestions() {
       try {
-        const res = await fetch(`/api/questions?role=${encodeURIComponent(role)}`);
+        setIsLoading(true);
+        const res = await fetch(`/api/questions?programId=${encodeURIComponent(programId as string)}`);
         if (res.ok) {
           const data = await res.json();
           // Shuffle randomly (Fisher-Yates) and pick up to 10
@@ -92,14 +104,13 @@ function InterviewSimulatorContent() {
       }
     }
     loadQuestions();
-  }, [role]);
+  }, [programId]);
 
   const activeQuestion = questions[currentIdx];
 
   // Auto-speak question on load or index change
   useEffect(() => {
     if (activeQuestion) {
-      // Small timeout to allow user to orient themselves
       const timer = setTimeout(() => {
         speak(activeQuestion.questionText);
       }, 800);
@@ -110,7 +121,6 @@ function InterviewSimulatorContent() {
   // Sync transcript from hook to local editing state
   const [editedAnswer, setEditedAnswer] = useState("");
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setEditedAnswer(transcript);
   }, [transcript]);
 
@@ -148,7 +158,6 @@ function InterviewSimulatorContent() {
         body: JSON.stringify({
           questionId: activeQuestion.id,
           userTranscript: editedAnswer,
-          role: role,
         }),
       });
 
@@ -175,7 +184,7 @@ function InterviewSimulatorContent() {
       setTranscript("");
       setEditedAnswer("");
 
-      // If there are more questions, go to next, otherwise wait for user to click Complete
+      // If there are more questions, go to next
       if (currentIdx < questions.length - 1) {
         setCurrentIdx((prev) => prev + 1);
       }
@@ -187,7 +196,7 @@ function InterviewSimulatorContent() {
   };
 
   const handleSaveInterview = async () => {
-    if (answers.length < questions.length) return;
+    if (answers.length < questions.length || !programId) return;
     setIsSaving(true);
 
     try {
@@ -201,7 +210,7 @@ function InterviewSimulatorContent() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          role,
+          trainingProgramId: programId,
           overallScore,
           answers,
         }),
@@ -224,7 +233,7 @@ function InterviewSimulatorContent() {
     return (
       <div className="flex-1 flex flex-col items-center justify-center py-20">
         <Loader2 className="h-10 w-10 text-primary animate-spin" />
-        <p className="mt-4 text-sm text-muted-foreground animate-pulse">Navigating galley, preparing interview cards...</p>
+        <p className="mt-4 text-sm text-muted-foreground animate-pulse font-display font-semibold uppercase tracking-widest text-center">Preparing interview cards...</p>
       </div>
     );
   }
@@ -235,11 +244,11 @@ function InterviewSimulatorContent() {
         <AlertCircle className="h-12 w-12 text-warning mx-auto" />
         <h2 className="font-display text-2xl font-bold text-white">No Questions Found</h2>
         <p className="text-sm text-muted-foreground">
-          We couldn&apos;t find any questions for the &ldquo;{role}&rdquo; role. Please seed the database or check your configuration.
+          We couldn&apos;t find any questions for the &ldquo;{programName}&rdquo; program. Please seed the database or check your configuration.
         </p>
         <button
           onClick={() => router.push("/")}
-          className="px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm font-semibold text-white hover:bg-slate-850"
+          className="px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm font-semibold text-white hover:bg-slate-850 cursor-pointer"
         >
           Return to Dashboard
         </button>
@@ -261,14 +270,21 @@ function InterviewSimulatorContent() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <span className="text-[10px] bg-primary/10 text-primary border border-primary/20 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
-              {role} Interview
+              {programName} Practice
             </span>
             <h2 className="font-display font-bold text-2xl text-white mt-1.5">
               Question {currentIdx + 1} of {questions.length}
             </h2>
           </div>
-          <div className="text-right text-xs text-muted-foreground">
-            {totalAnsweredCount} answered &bull; {questions.length - totalAnsweredCount} remaining
+          <div className="text-right text-xs text-muted-foreground flex items-center gap-4 sm:justify-end">
+            <span>{totalAnsweredCount} answered &bull; {questions.length - totalAnsweredCount} remaining</span>
+            <button
+              onClick={() => router.push("/")}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-semibold text-slate-300 hover:text-white transition-all cursor-pointer"
+            >
+              <ArrowLeft className="h-3 w-3" />
+              <span>Quit Practice</span>
+            </button>
           </div>
         </div>
 
@@ -284,9 +300,8 @@ function InterviewSimulatorContent() {
       </div>
 
       {/* ACTIVE QUESTION PANEL */}
-      <div className="glass-panel p-6 sm:p-8 rounded-2xl border bg-gradient-to-b from-slate-900/40 to-slate-950/20 relative overflow-hidden flex-1 flex flex-col justify-between min-h-[350px]">
+      <div className="glass-panel p-6 sm:p-8 rounded-2xl border border-slate-850 bg-gradient-to-b from-slate-900/40 to-slate-950/20 relative overflow-hidden flex-1 flex flex-col justify-between min-h-[350px]">
         <div className="space-y-6">
-          {/* Question category/difficulty */}
           <div className="flex items-center space-x-2 text-xs">
             <span className="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300">
               {activeQuestion.category}
@@ -302,7 +317,6 @@ function InterviewSimulatorContent() {
             </span>
           </div>
 
-          {/* Question Text */}
           <div className="space-y-4">
             <h3 className="font-display text-lg sm:text-xl md:text-2xl font-bold text-white leading-relaxed">
               &ldquo;{activeQuestion.questionText}&rdquo;
@@ -314,11 +328,10 @@ function InterviewSimulatorContent() {
               </p>
             )}
             
-            {/* Audio & Translation actions */}
             <div className="flex items-center space-x-2">
               <button
                 onClick={handlePlayQuestion}
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-xs font-semibold text-primary hover:text-white transition-colors"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-xs font-semibold text-primary hover:text-white transition-colors cursor-pointer"
                 title="Read question aloud"
               >
                 <Volume2 className="h-3.5 w-3.5" />
@@ -327,7 +340,7 @@ function InterviewSimulatorContent() {
               {isSpeaking && (
                 <button
                   onClick={handleStopSpeaking}
-                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-destructive/10 border border-destructive/20 text-xs font-semibold text-destructive hover:bg-destructive/20 transition-colors animate-pulse"
+                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-destructive/10 border border-destructive/20 text-xs font-semibold text-destructive hover:bg-destructive/20 transition-colors animate-pulse cursor-pointer"
                 >
                   <VolumeX className="h-3.5 w-3.5" />
                   <span>Stop Audio</span>
@@ -336,7 +349,7 @@ function InterviewSimulatorContent() {
               {activeQuestion.questionTextIn && (
                 <button
                   onClick={() => setShowTranslation(!showTranslation)}
-                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                     showTranslation 
                       ? "bg-accent/15 border-accent/35 text-accent" 
                       : "bg-slate-950/80 border-slate-800 text-slate-400 hover:text-white"
@@ -351,7 +364,6 @@ function InterviewSimulatorContent() {
           </div>
         </div>
 
-        {/* Audio speaking waveform (hidden if not speaking) */}
         {isSpeaking && (
           <div className="flex items-center justify-center space-x-1 h-6 my-4">
             {[1, 2, 3, 4, 5, 6, 7].map((bar) => (
@@ -360,7 +372,6 @@ function InterviewSimulatorContent() {
           </div>
         )}
 
-        {/* TRANSCRIPT / INPUT AREA */}
         <div className="space-y-4 mt-6 pt-6 border-t border-slate-900">
           <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Your Spoken Response
@@ -408,13 +419,12 @@ function InterviewSimulatorContent() {
       {/* RECORD & CONTROL BUTTONS */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         
-        {/* Record Button */}
         <div>
           {browserSupportsSpeech && !isCurrentQuestionAnswered && (
             <button
               onClick={handleToggleListening}
               disabled={isSubmitting}
-              className={`flex items-center space-x-2 py-3 px-6 rounded-xl text-sm font-bold transition-all duration-300 shadow-md ${
+              className={`flex items-center space-x-2 py-3 px-6 rounded-xl text-sm font-bold transition-all duration-300 shadow-md cursor-pointer ${
                 isListening
                   ? "bg-destructive text-white hover:bg-destructive/90 record-pulse"
                   : "bg-slate-900 border border-slate-800 text-slate-200 hover:border-primary/30 hover:bg-slate-850"
@@ -435,13 +445,12 @@ function InterviewSimulatorContent() {
           )}
         </div>
 
-        {/* Submit / Navigation Buttons */}
         <div className="flex items-center space-x-3 justify-end">
           {hasFinishedAll ? (
             <button
               onClick={handleSaveInterview}
               disabled={isSaving}
-              className="flex items-center space-x-2 py-3 px-6 rounded-xl text-sm font-bold text-background bg-gradient-to-r from-accent to-primary hover:scale-[1.02] shadow-lg shadow-accent/20 transition-all duration-200 disabled:opacity-50"
+              className="flex items-center space-x-2 py-3 px-6 rounded-xl text-sm font-bold text-background bg-gradient-to-r from-accent to-primary hover:scale-[1.02] shadow-lg shadow-accent/20 transition-all duration-200 disabled:opacity-50 cursor-pointer"
             >
               {isSaving ? (
                 <>
@@ -459,7 +468,7 @@ function InterviewSimulatorContent() {
             <button
               onClick={handleSubmitAnswer}
               disabled={isSubmitting || !editedAnswer.trim()}
-              className="flex items-center space-x-2 py-3 px-6 rounded-xl text-sm font-bold text-background bg-primary hover:bg-primary/95 disabled:opacity-30 disabled:pointer-events-none hover:scale-[1.01] shadow-lg shadow-primary/10 transition-all duration-200"
+              className="flex items-center space-x-2 py-3 px-6 rounded-xl text-sm font-bold text-background bg-primary hover:bg-primary/95 disabled:opacity-30 disabled:pointer-events-none hover:scale-[1.01] shadow-lg shadow-primary/10 transition-all duration-200 cursor-pointer"
             >
               {isSubmitting ? (
                 <>

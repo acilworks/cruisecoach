@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useProgram } from "@/contexts/ProgramContext";
 import { 
   History, 
   Loader2, 
@@ -13,7 +14,11 @@ import {
 
 interface Session {
   id: string;
-  role: string;
+  trainingProgramId: string;
+  trainingProgram?: {
+    id: string;
+    name: string;
+  };
   overallScore: number;
   createdAt: string;
   _count?: {
@@ -22,6 +27,7 @@ interface Session {
 }
 
 export default function HistoryPage() {
+  const { allPrograms } = useProgram();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -46,28 +52,31 @@ export default function HistoryPage() {
     loadSessions();
   }, []);
 
-  const filteredSessions = sessions.filter((s) => {
-    const roleMatch = roleFilter === "All" || s.role === roleFilter;
-    let scoreMatch = true;
+  const filteredSessions = sessions.filter((session) => {
+    const programName = session.trainingProgram?.name || "";
+    const matchesRole = roleFilter === "All" || programName === roleFilter;
+    
+    let matchesScore = true;
     if (scoreFilter === "Pass") {
-      scoreMatch = s.overallScore >= 80;
+      matchesScore = session.overallScore >= 80;
     } else if (scoreFilter === "Fail") {
-      scoreMatch = s.overallScore < 80;
+      matchesScore = session.overallScore < 80;
     }
-    return roleMatch && scoreMatch;
+
+    return matchesRole && matchesScore;
   });
 
   if (isLoading) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center py-20">
         <Loader2 className="h-10 w-10 text-primary animate-spin" />
-        <p className="mt-4 text-sm text-muted-foreground animate-pulse">Consulting the ship&apos;s log, retrieving records...</p>
+        <p className="mt-4 text-sm text-muted-foreground animate-pulse font-display font-semibold uppercase tracking-widest text-center">Unrolling logs, loading records...</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full flex-1 space-y-8 page-fade-in">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full flex-1 space-y-8 page-fade-in">
       
       {/* HEADER */}
       <div className="space-y-1">
@@ -95,19 +104,19 @@ export default function HistoryPage() {
           <select 
             value={roleFilter} 
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="p-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-primary/40 focus:ring-1 focus:ring-primary/25 text-xs text-slate-350"
+            className="p-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-primary/40 focus:ring-1 focus:ring-primary/25 text-xs text-slate-350 cursor-pointer"
           >
-            <option value="All">All Roles</option>
-            <option value="Cook Helper">Cook Helper</option>
-            <option value="Galley Utility">Galley Utility</option>
-            <option value="Kitchen Steward">Kitchen Steward</option>
+            <option value="All">All Programs</option>
+            {allPrograms.map((p) => (
+              <option key={p.id} value={p.name}>{p.name}</option>
+            ))}
           </select>
 
           {/* Score filter */}
           <select 
             value={scoreFilter} 
             onChange={(e) => setScoreFilter(e.target.value)}
-            className="p-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-primary/40 focus:ring-1 focus:ring-primary/25 text-xs text-slate-350"
+            className="p-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-primary/40 focus:ring-1 focus:ring-primary/25 text-xs text-slate-350 cursor-pointer"
           >
             <option value="All">All Scores</option>
             <option value="Pass">Pass (80%+)</option>
@@ -143,7 +152,7 @@ export default function HistoryPage() {
                   
                   <div className="space-y-1">
                     <h3 className="font-display font-bold text-white group-hover:text-primary transition-colors text-base leading-snug">
-                      {session.role} Interview
+                      {session.trainingProgram?.name || "Mock"} Interview
                     </h3>
                     <div className="flex items-center space-x-2 text-[10px] text-muted-foreground">
                       <span className="flex items-center space-x-1">
@@ -151,24 +160,24 @@ export default function HistoryPage() {
                         <span>{new Date(session.createdAt).toLocaleDateString()}</span>
                       </span>
                       <span>&bull;</span>
-                      <span>5 Questions evaluated</span>
+                      <span>{session._count?.answers || 0} Questions evaluated</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Score & navigation indicator */}
                 <div className="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 border-slate-850 pt-3 sm:pt-0">
-                  <div className="text-right sm:text-right flex items-center gap-3">
-                    <span className="text-[10px] text-muted-foreground font-semibold">Overall Score</span>
-                    <span className={`text-base font-extrabold px-3 py-1 rounded-md border ${
+                  <div className="text-right">
+                    <span className="text-[10px] text-muted-foreground block uppercase font-bold tracking-wider mb-0.5">Overall Score</span>
+                    <span className={`text-base font-extrabold px-2.5 py-0.5 rounded ${
                       session.overallScore >= 80 
-                        ? "bg-success/10 text-success border-success/20" 
-                        : "bg-warning/10 text-warning border-warning/20"
+                        ? "bg-success/10 text-success border border-success/20" 
+                        : "bg-warning/10 text-warning border border-warning/20"
                     }`}>
                       {session.overallScore}%
                     </span>
                   </div>
-                  <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors hidden sm:block" />
+                  <ChevronRight className="h-5 w-5 text-slate-655 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
                 </div>
 
               </div>
@@ -176,7 +185,7 @@ export default function HistoryPage() {
           ))
         ) : (
           <div className="py-20 text-center text-sm text-muted-foreground border border-dashed border-slate-800 rounded-2xl">
-            No interview history match the selected filters.
+            No interview attempts found matching the selected filters.
           </div>
         )}
       </div>

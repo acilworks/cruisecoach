@@ -1,318 +1,208 @@
-# Feature Specification
+# Update Feature Specification
 
 ## Feature Name
 
-User Registration Approval System
-
-## Objective
-
-Implement a user registration approval workflow.
-
-Users are allowed to register an account, but newly registered accounts must remain inactive until manually approved by an Administrator.
-
-Only approved users can access the application.
+Training Program Management
 
 ---
 
-# Registration Flow
+# Objective
 
-1. User completes the registration form.
+The application is designed as a learning platform for students preparing for Cruise Ship interviews.
 
-2. The account is successfully created.
+Instead of organizing learning content using generic job categories, all learning materials must follow the official Training Programs offered by the school.
 
-3. The account status is automatically set to:
+Every student has access to every Training Program and may freely choose which program to study at any time.
 
-Pending
-
-4. Display a success message informing the user that their account has been created but is waiting for administrator approval.
-
-Example:
-
-"Your account has been created successfully.
-
-Your account is currently waiting for administrator approval before it can be used."
+Training Programs are used only for organizing learning content and have no relationship with user permissions or authentication.
 
 ---
 
-# Login Flow
+# Available Training Programs
 
-When a user attempts to log in:
+The application must provide the following Training Programs:
 
-## Case 1
+* Galley Steward
+* Cook Helper
+* Waiters
+* Housekeeping Attendant
+* Laundry Technician
 
-Status = Active
-
-* Login successfully.
-* Redirect to Dashboard.
-
----
-
-## Case 2
-
-Status = Pending
-
-Do NOT allow access.
-
-Display a dedicated page or alert with the following information:
-
-Title
-
-Account Pending Approval
-
-Message
-
-Your account has been registered successfully, but it has not been activated yet.
-
-Please contact the administrator to activate your account.
-
-Provide a prominent button:
-
-Contact Administrator via WhatsApp
-
-Link:
-
-https://api.whatsapp.com/send/?phone=6281241248191&text=Hi%20Acil,%20I%20registered%20on%20your%20app.%20Please%20accept%20me.
-
-The button should open WhatsApp in a new tab.
-
-Do not expose any protected pages while the account is pending.
+These Training Programs represent learning paths and interview content categories.
 
 ---
 
-## Case 3
+# Data Model
 
-Status = Rejected
+Create a dedicated database table named:
 
-Display:
+Training Programs
 
-Your registration request has been rejected.
+Suggested fields:
 
-Please contact the administrator for further information.
+* id
+* name
+* description
+* is_active
+* created_at
+* updated_at
 
-Provide the same WhatsApp button.
+Every learning resource should reference a Training Program.
 
----
+Examples include:
 
-## Case 4
+* Interview Questions
+* Sample Answers
+* Listening Lessons
+* Vocabulary
+* Mock Interviews
+* Learning Modules
 
-Status = Suspended
-
-Display:
-
-Your account has been suspended.
-
-Please contact the administrator.
-
-Provide the same WhatsApp button.
-
----
-
-# User Status
-
-Implement the following statuses:
-
-Pending
-
-* Default after registration
-
-Active
-
-* Can access the application
-
-Rejected
-
-* Cannot login
-
-Suspended
-
-* Cannot login
-
-Store status using an enum instead of free text.
+This relationship should use foreign keys instead of hardcoded values.
 
 ---
 
-# Administrator Access
+# Application Usage
 
-Only users with the Administrator role can access User Management.
+After login, every student has access to all available Training Programs.
 
-Non-administrator users must never see this menu.
+Students may freely switch between Training Programs without any restrictions.
 
----
+Once a Training Program is selected, all learning content throughout the application must automatically filter according to the selected Training Program.
 
-# Administrator Menu
+The selected Training Program acts as the current learning context and affects only the displayed learning materials.
 
-Create a new menu:
+It must not affect authentication, authorization, or user permissions.
 
-Administration
-
-└── User Management
+The selected Training Program should be remembered during the current session and may optionally be saved as the user's preferred default Training Program for future logins.
 
 ---
 
-# User List
+# Modules Affected
 
-Display a table containing:
+The following modules must dynamically update according to the selected Training Program:
+
+* Dashboard
+* Question Bank
+* Interview Practice
+* Interview Listening Practice
+* Vocabulary Lessons
+* Mock Interview
+* Progress Tracking
+* AI Evaluation
+
+Changing the selected Training Program should immediately refresh all related learning content without requiring the user to log out.
+
+---
+
+# Progress Tracking
+
+Learning progress should be stored separately for each Training Program.
+
+Examples:
+
+Cook Helper
+
+* Interview Score
+* Listening Progress
+* Vocabulary Progress
+
+Waiters
+
+* Interview Score
+* Listening Progress
+* Vocabulary Progress
+
+Housekeeping Attendant
+
+* Interview Score
+* Listening Progress
+* Vocabulary Progress
+
+This allows students to monitor their development independently for each Training Program.
+
+---
+
+# User Management
+
+Training Program should NOT be assigned to a user account.
+
+Users are no longer restricted to a single Training Program.
+
+The User Management module should only manage:
 
 * Name
 * Email
 * Username
+* Password
+* Account Status
+* System Role
 * Registration Date
-* Status
 * Last Login
-* Role
 
-Provide:
-
-Search
-
-Sorting
-
-Pagination
-
-Status Filter
+No Training Program assignment is required.
 
 ---
 
-# User Detail
+# Administrator Features
 
-Administrator can view:
+Administrators are responsible for managing Training Programs as learning content categories.
 
-Personal information
+Administrator capabilities include:
 
-Registration date
+* Create Training Program
+* Edit Training Program
+* Activate or deactivate Training Program
+* Update descriptions
+* Archive unused Training Programs
 
-Last login
-
-Current status
-
-Assigned role
-
----
-
-# Administrator Actions
-
-Administrator can:
-
-Approve User
-
-Pending → Active
-
-Reject User
-
-Pending → Rejected
-
-Suspend User
-
-Active → Suspended
-
-Reactivate User
-
-Suspended → Active
-
-Edit User Role
-
-Delete User (optional)
-
-All status changes should require confirmation.
+Administrators are NOT responsible for assigning Training Programs to users.
 
 ---
 
-# Security Rules
+# Learning Experience
 
-Only Administrator may:
+Students can freely explore different Training Programs to broaden their interview skills.
 
-Approve users
+Example learning path:
 
-Reject users
+Today
 
-Suspend users
+Cook Helper
 
-Manage roles
+Tomorrow
 
-Manage user accounts
+Waiters
 
-Regular users must never access these features.
+Next Week
 
-Enforce authorization on both the frontend and backend.
+Housekeeping Attendant
 
----
-
-# Database
-
-Suggested fields:
-
-id
-
-name
-
-email
-
-username
-
-password
-
-role
-
-status
-
-created_at
-
-updated_at
-
-approved_at
-
-approved_by
-
-last_login_at
-
-Store password using a secure hashing algorithm.
-
-Never store plaintext passwords.
+The application should encourage exploration without limiting access based on a student's background.
 
 ---
 
-# UI Guidelines
+# Future Scalability
 
-Use status badges:
+The system should allow new Training Programs to be added without modifying application code.
 
-Pending
+Examples of future programs:
 
-Active
+* Bar Utility
+* Bar Waiter
+* Front Office
+* Receptionist
+* Cabin Steward
+* Hotel Storekeeper
 
-Rejected
-
-Suspended
-
-Provide clear visual distinction between statuses.
+Adding a new Training Program should automatically make it available throughout all learning modules.
 
 ---
 
-# Architecture
+# Design Principles
 
-Separate responsibilities into modules.
-
-Authentication Service
-
-* Login
-* Registration
-* Password validation
-
-Authorization Service
-
-* Roles
-* Permissions
-
-Approval Service
-
-* Account approval
-* Status management
-
-User Management Module
-
-* User listing
-* User detail
-* User administration
-
-Keep the implementation modular, reusable, secure, and easy to maintain.
-
-Do not introduce unnecessary complexity.
+* Training Programs are learning categories, not user roles.
+* User permissions are controlled only by the authentication and authorization system.
+* Learning content is dynamically filtered by the currently selected Training Program.
+* All students have equal access to every Training Program.
+* The architecture should remain modular, maintainable, scalable, and easy to extend.
