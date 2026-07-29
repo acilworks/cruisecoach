@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { 
-  ChefHat, 
-  Trash2, 
-  Sparkles, 
-  BarChart3, 
-  AlertTriangle, 
-  ChevronRight, 
+import {
+  ChefHat,
+  Trash2,
+  Sparkles,
+  BarChart3,
+  AlertTriangle,
+  ChevronRight,
   ArrowRight,
   TrendingUp,
   Award,
@@ -67,7 +67,7 @@ export default function Dashboard() {
           fetch("/api/analytics"),
           fetch("/api/sessions"),
         ]);
-        
+
         if (analyticsRes.ok) {
           const analyticsData = await analyticsRes.json();
           setAnalytics(analyticsData);
@@ -132,14 +132,14 @@ export default function Dashboard() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full flex-1 space-y-12 page-fade-in">
-      
+
       {/* HERO SECTION */}
       <div className="text-center md:text-left space-y-4">
         <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight">
           Welcome back, <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent glow-text-primary">{user?.name || "Sailor"}</span>!
         </h1>
         <p className="max-w-3xl text-base sm:text-lg text-muted-foreground">
-          Select a cruise galley role below to start a simulated verbal interview. Get scored on grammar, fluency, vocabulary, and relevance by local AI.
+          Select a role below to start a simulated verbal interview. Get scored on grammar, fluency, vocabulary, and relevance by local AI.
         </p>
       </div>
 
@@ -148,7 +148,7 @@ export default function Dashboard() {
         {roles.map((role) => {
           const Icon = role.icon;
           return (
-            <div 
+            <div
               key={role.title}
               className={`glass-panel p-6 rounded-2xl flex flex-col justify-between border bg-gradient-to-b ${role.color}`}
             >
@@ -204,7 +204,7 @@ export default function Dashboard() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
                 {analytics.commonMistakes.map((mistake, idx) => (
-                  <div 
+                  <div
                     key={idx}
                     className="flex items-center justify-between p-3 rounded-xl bg-slate-950/40 border border-slate-800 text-xs text-slate-300"
                   >
@@ -222,7 +222,7 @@ export default function Dashboard() {
 
       {/* STATS & HISTORY GRID */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
+
         {/* STATS OVERVIEW */}
         <div className="lg:col-span-2 glass-panel p-6 rounded-2xl border flex flex-col justify-between">
           <div className="space-y-4">
@@ -230,10 +230,10 @@ export default function Dashboard() {
               <BarChart3 className="h-5 w-5 text-primary" />
               <h3 className="font-display font-bold text-lg text-white">Performance Overview</h3>
             </div>
-            
+
             {hasAnalytics ? (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-2">
-                
+
                 <div className="p-4 rounded-xl bg-slate-900/40 border border-slate-800 text-center space-y-1">
                   <span className="text-xs text-muted-foreground">Total Sessions</span>
                   <div className="text-3xl font-display font-extrabold text-white">{analytics.totalSessions}</div>
@@ -273,7 +273,7 @@ export default function Dashboard() {
             {hasAnalytics && (
               <div className="space-y-3.5 mt-4 pt-4 border-t border-slate-800">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Proficiency Breakdown</h4>
-                
+
                 {[
                   { label: "Grammar", score: analytics.categoryAverages.grammar, color: "bg-amber-500" },
                   { label: "Vocabulary", score: analytics.categoryAverages.vocabulary, color: "bg-cyan-500" },
@@ -287,7 +287,7 @@ export default function Dashboard() {
                       <span className="text-white font-bold">{item.score}%</span>
                     </div>
                     <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden border border-slate-850">
-                      <div 
+                      <div
                         className={`h-full rounded-full ${item.color} transition-all duration-500`}
                         style={{ width: `${item.score}%` }}
                       ></div>
@@ -303,11 +303,11 @@ export default function Dashboard() {
         <div className="glass-panel p-6 rounded-2xl border flex flex-col justify-between">
           <div className="space-y-4">
             <h3 className="font-display font-bold text-lg text-white">Recent Attempts</h3>
-            
+
             {sessions.length > 0 ? (
               <div className="space-y-3">
                 {sessions.map((session) => (
-                  <Link 
+                  <Link
                     key={session.id}
                     href={`/history/${session.id}`}
                     className="block p-3 rounded-xl bg-slate-900/35 border border-slate-800 hover:border-primary/20 hover:bg-slate-900/70 transition-all group"
@@ -322,11 +322,10 @@ export default function Dashboard() {
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded ${
-                          session.overallScore >= 80 
-                            ? "bg-success/10 text-success border border-success/20" 
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded ${session.overallScore >= 80
+                            ? "bg-success/10 text-success border border-success/20"
                             : "bg-warning/10 text-warning border border-warning/20"
-                        }`}>
+                          }`}>
                           {session.overallScore}%
                         </span>
                         <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -344,8 +343,8 @@ export default function Dashboard() {
 
           {sessions.length > 0 && (
             <div className="mt-4 pt-4 border-t border-slate-800 text-center">
-              <Link 
-                href="/history" 
+              <Link
+                href="/history"
                 className="text-xs font-semibold text-primary hover:text-primary/80 inline-flex items-center space-x-1"
               >
                 <span>View Full History</span>

@@ -5,9 +5,12 @@ import { getUserFromCookies } from "@/lib/auth";
 export async function GET() {
   try {
     const user = await getUserFromCookies();
+    if (!user || user.status !== "ACTIVE") {
+      return NextResponse.json({ error: "Forbidden. Account is not active." }, { status: 403 });
+    }
 
     const sessions = await prisma.interviewSession.findMany({
-      where: user ? { userId: user.id } : { userId: null },
+      where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       include: {
         answers: {
@@ -41,6 +44,9 @@ interface IncomingAnswer {
 export async function POST(request: Request) {
   try {
     const user = await getUserFromCookies();
+    if (!user || user.status !== "ACTIVE") {
+      return NextResponse.json({ error: "Forbidden. Account is not active." }, { status: 403 });
+    }
     const body = await request.json();
     const { role, overallScore, answers } = body;
 
@@ -52,7 +58,7 @@ export async function POST(request: Request) {
       data: {
         role,
         overallScore: Math.round(overallScore),
-        userId: user?.id ?? null,
+        userId: user.id,
         answers: {
           create: (answers as IncomingAnswer[]).map((a) => ({
             questionId: a.questionId,

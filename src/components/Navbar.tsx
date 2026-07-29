@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ship, History, Database, LayoutDashboard, LogOut, LogIn, User, Headphones } from "lucide-react";
+import { Ship, History, Database, LayoutDashboard, LogOut, LogIn, User, Headphones, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function Navbar() {
@@ -14,6 +14,11 @@ export default function Navbar() {
     { href: "/listening", label: "Listening Practice", icon: Headphones },
     { href: "/history", label: "History", icon: History },
     { href: "/questions", label: "Question Bank", icon: Database },
+  ];
+
+  const activeNavItems = [
+    ...navItems,
+    ...(user?.role === "admin" ? [{ href: "/admin/users", label: "User Management", icon: Users }] : [])
   ];
 
   return (
@@ -39,7 +44,7 @@ export default function Navbar() {
           {/* NAVIGATION */}
           {user && (
             <nav className="flex space-x-1 sm:space-x-2">
-              {navItems.map((item) => {
+              {activeNavItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href));
                 

@@ -5,9 +5,12 @@ import { getUserFromCookies } from "@/lib/auth";
 export async function GET() {
   try {
     const user = await getUserFromCookies();
+    if (!user || user.status !== "ACTIVE") {
+      return NextResponse.json({ error: "Forbidden. Account is not active." }, { status: 403 });
+    }
 
     const sessions = await prisma.interviewSession.findMany({
-      where: user ? { userId: user.id } : { userId: null },
+      where: { userId: user.id },
       orderBy: { createdAt: "asc" },
       include: {
         answers: true,

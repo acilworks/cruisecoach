@@ -29,19 +29,11 @@ export async function POST(request: Request) {
 
     const user = await prisma.user.create({
       data: { username, passwordHash, name },
-      select: { id: true, username: true, name: true, role: true },
+      select: { id: true, username: true, name: true, role: true, status: true },
     });
 
-    const response = NextResponse.json(user, { status: 201 });
-    response.cookies.set("userId", user.id, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30, // 30 days
-    });
-
-    return response;
+    // Do not set cookies. The user must manually log in after approval.
+    return NextResponse.json(user, { status: 201 });
   } catch (error) {
     console.error("Error registering user:", error);
     return NextResponse.json({ error: "Failed to register" }, { status: 500 });

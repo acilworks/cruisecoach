@@ -13,7 +13,7 @@ export async function POST(request: Request) {
 
     const user = await prisma.user.findUnique({
       where: { username },
-      select: { id: true, username: true, name: true, role: true, passwordHash: true },
+      select: { id: true, username: true, name: true, role: true, passwordHash: true, status: true },
     });
 
     if (!user) {
@@ -25,8 +25,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid username or password" }, { status: 401 });
     }
 
+    // Update lastLoginAt if user is active
+    if (user.status === "ACTIVE") {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { lastLoginAt: new Date() },
+      });
+    }
+
     const response = NextResponse.json(
-      { id: user.id, username: user.username, name: user.name, role: user.role },
+      { id: user.id, username: user.username, name: user.name, role: user.role, status: user.status },
       { status: 200 }
     );
     response.cookies.set("userId", user.id, {

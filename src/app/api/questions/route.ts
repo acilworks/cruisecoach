@@ -4,6 +4,11 @@ import { getUserFromCookies } from "@/lib/auth";
 
 export async function GET(request: Request) {
   try {
+    const user = await getUserFromCookies();
+    if (!user || user.status !== "ACTIVE") {
+      return NextResponse.json({ error: "Forbidden. Account is not active." }, { status: 403 });
+    }
+
     const { searchParams } = new URL(request.url);
     const role = searchParams.get("role");
 
@@ -22,7 +27,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const user = await getUserFromCookies();
-    if (!user || user.role !== "admin") {
+    if (!user || user.role !== "admin" || user.status !== "ACTIVE") {
       return NextResponse.json({ error: "Forbidden. Admin access required." }, { status: 403 });
     }
 
@@ -56,7 +61,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   try {
     const user = await getUserFromCookies();
-    if (!user || user.role !== "admin") {
+    if (!user || user.role !== "admin" || user.status !== "ACTIVE") {
       return NextResponse.json({ error: "Forbidden. Admin access required." }, { status: 403 });
     }
 
@@ -91,7 +96,7 @@ export async function PUT(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const user = await getUserFromCookies();
-    if (!user || user.role !== "admin") {
+    if (!user || user.role !== "admin" || user.status !== "ACTIVE") {
       return NextResponse.json({ error: "Forbidden. Admin access required." }, { status: 403 });
     }
 

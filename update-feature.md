@@ -2,325 +2,317 @@
 
 ## Feature Name
 
-Interview Listening Practice
+User Registration Approval System
 
 ## Objective
 
-Create a new feature called **Interview Listening Practice**.
+Implement a user registration approval workflow.
 
-The purpose of this feature is to help users become familiar with real English interview conversations commonly used during Cruise Ship recruitment.
+Users are allowed to register an account, but newly registered accounts must remain inactive until manually approved by an Administrator.
 
-This feature is intended for passive learning by listening repeatedly to complete interview conversations.
-
-It is NOT an AI chat feature.
-
-It is NOT an interactive interview.
-
-It is an audio lesson generated from the existing Question Bank.
+Only approved users can access the application.
 
 ---
 
-# Data Source
+# Registration Flow
 
-The conversation must be generated from the existing **Question Bank**.
+1. User completes the registration form.
 
-Each lesson is created according to the selected job category.
+2. The account is successfully created.
 
-Supported categories:
+3. The account status is automatically set to:
 
-* Cook Helper
-* Galley Utility
-* Kitchen Steward
+Pending
 
-Each lesson contains multiple Question & Answer pairs from the selected category.
-
----
-
-# User Flow
-
-User opens:
-
-Interview Listening Practice
-
-↓
-
-Select Job Category
-
-↓
-
-Select Lesson
-
-↓
-
-Generate Conversation
-
-↓
-
-Play Audio
-
-↓
-
-Download MP3
-
----
-
-# Conversation Format
-
-Each conversation consists of two speakers.
-
-Speaker Q
-
-* Role: Interviewer
-* Voice: Female
-* Speaking Style:
-
-  * Professional
-  * Friendly
-  * Clear pronunciation
-  * Natural interview pace
-
-Speaker A
-
-* Role: Applicant
-* Voice: Male
-* Speaking Style:
-
-  * Calm
-  * Natural
-  * Intermediate English
-  * Realistic interview response
+4. Display a success message informing the user that their account has been created but is waiting for administrator approval.
 
 Example:
 
-Q:
-Good morning. Thank you for coming today.
+"Your account has been created successfully.
 
-A:
-Good morning. Thank you for having me.
-
-Q:
-Could you please introduce yourself?
-
-A:
-My name is Ahmad. I am from Indonesia...
-
-Continue until the lesson ends.
+Your account is currently waiting for administrator approval before it can be used."
 
 ---
 
-# Conversation Generation Rules
+# Login Flow
 
-The dialogue must:
+When a user attempts to log in:
 
-* Follow a realistic interview flow.
-* Use questions from the Question Bank.
-* Use the corresponding sample answers.
-* Keep the conversation natural.
-* Add short transitions where appropriate.
-* Never repeat identical wording unnecessarily.
-* Preserve the original interview meaning.
+## Case 1
 
----
+Status = Active
 
-# Audio Generation
-
-Each speaker should use a different voice.
-
-Interviewer
-
-* Female Voice
-
-Applicant
-
-* Male Voice
-
-The audio should sound like a real interview.
+* Login successfully.
+* Redirect to Dashboard.
 
 ---
 
-# Question Separator Sound
+## Case 2
 
-After every interviewer question, insert a short notification sound before the applicant begins answering.
+Status = Pending
 
-Purpose:
+Do NOT allow access.
 
-Help learners recognize when a new interview question begins.
+Display a dedicated page or alert with the following information:
 
-Requirements:
+Title
 
-* Very short (approximately 300–700 ms)
-* Soft notification tone
-* Not distracting
-* Consistent throughout the lesson
+Account Pending Approval
 
-Example timeline:
+Message
 
-Q speaks
+Your account has been registered successfully, but it has not been activated yet.
 
-↓
+Please contact the administrator to activate your account.
 
-Short notification tone
+Provide a prominent button:
 
-↓
+Contact Administrator via WhatsApp
 
-A answers
+Link:
 
-↓
+https://api.whatsapp.com/send/?phone=6281241248191&text=Hi%20Acil,%20I%20registered%20on%20your%20app.%20Please%20accept%20me.
 
-Pause
+The button should open WhatsApp in a new tab.
 
-↓
-
-Next Question
+Do not expose any protected pages while the account is pending.
 
 ---
 
-# Playback Controls
+## Case 3
+
+Status = Rejected
+
+Display:
+
+Your registration request has been rejected.
+
+Please contact the administrator for further information.
+
+Provide the same WhatsApp button.
+
+---
+
+## Case 4
+
+Status = Suspended
+
+Display:
+
+Your account has been suspended.
+
+Please contact the administrator.
+
+Provide the same WhatsApp button.
+
+---
+
+# User Status
+
+Implement the following statuses:
+
+Pending
+
+* Default after registration
+
+Active
+
+* Can access the application
+
+Rejected
+
+* Cannot login
+
+Suspended
+
+* Cannot login
+
+Store status using an enum instead of free text.
+
+---
+
+# Administrator Access
+
+Only users with the Administrator role can access User Management.
+
+Non-administrator users must never see this menu.
+
+---
+
+# Administrator Menu
+
+Create a new menu:
+
+Administration
+
+└── User Management
+
+---
+
+# User List
+
+Display a table containing:
+
+* Name
+* Email
+* Username
+* Registration Date
+* Status
+* Last Login
+* Role
 
 Provide:
 
-* Play
-* Pause
-* Resume
-* Stop
-* Previous
-* Next
-* Playback Speed
+Search
 
-  * 0.75x
-  * 1.0x
-  * 1.25x
-  * 1.5x
+Sorting
 
-Display current speaker while playing.
+Pagination
 
-Highlight:
-
-Interviewer (Q)
-
-Applicant (A)
-
-in real time.
+Status Filter
 
 ---
 
-# Transcript
+# User Detail
 
-Display the full conversation below the player.
+Administrator can view:
 
-Requirements:
+Personal information
 
-* Auto-scroll with playback
-* Highlight current sentence
-* Show speaker labels (Q / A)
+Registration date
 
-Optional future feature:
+Last login
 
-Hide transcript until playback finishes.
+Current status
 
----
-
-# Export MP3
-
-Provide an Export MP3 button.
-
-Requirements:
-
-Generate one MP3 containing:
-
-* Entire conversation
-* Separator sounds
-* Natural pauses
-* Female interviewer voice
-* Male applicant voice
-
-The exported MP3 should be suitable for:
-
-* Offline learning
-* Mobile listening
-* Repeated practice
-* Listening while commuting
+Assigned role
 
 ---
 
-# Lesson Organization
+# Administrator Actions
 
-Lessons should be grouped by category.
+Administrator can:
 
-Example:
+Approve User
 
-Cook Helper
+Pending → Active
 
-* Lesson 1
-* Lesson 2
-* Lesson 3
+Reject User
 
-Galley Utility
+Pending → Rejected
 
-* Lesson 1
-* Lesson 2
+Suspend User
 
-Kitchen Steward
+Active → Suspended
 
-* Lesson 1
-* Lesson 2
+Reactivate User
 
-Each lesson should automatically select different questions from the Question Bank to avoid repetitive listening.
+Suspended → Active
+
+Edit User Role
+
+Delete User (optional)
+
+All status changes should require confirmation.
+
+---
+
+# Security Rules
+
+Only Administrator may:
+
+Approve users
+
+Reject users
+
+Suspend users
+
+Manage roles
+
+Manage user accounts
+
+Regular users must never access these features.
+
+Enforce authorization on both the frontend and backend.
+
+---
+
+# Database
+
+Suggested fields:
+
+id
+
+name
+
+email
+
+username
+
+password
+
+role
+
+status
+
+created_at
+
+updated_at
+
+approved_at
+
+approved_by
+
+last_login_at
+
+Store password using a secure hashing algorithm.
+
+Never store plaintext passwords.
+
+---
+
+# UI Guidelines
+
+Use status badges:
+
+Pending
+
+Active
+
+Rejected
+
+Suspended
+
+Provide clear visual distinction between statuses.
 
 ---
 
 # Architecture
 
-Create separate modules.
+Separate responsibilities into modules.
 
-Interview Listening
+Authentication Service
 
-Responsible for:
+* Login
+* Registration
+* Password validation
 
-* Loading questions
-* Creating dialogue
-* Managing lessons
+Authorization Service
 
-Audio Generator
+* Roles
+* Permissions
 
-Responsible for:
+Approval Service
 
-* Voice generation
-* Speaker switching
-* Pause timing
-* Notification sound insertion
+* Account approval
+* Status management
 
-Transcript Manager
+User Management Module
 
-Responsible for:
+* User listing
+* User detail
+* User administration
 
-* Transcript display
-* Active sentence highlighting
-* Auto scrolling
+Keep the implementation modular, reusable, secure, and easy to maintain.
 
-Export Service
-
-Responsible for:
-
-* Building the complete audio
-* Merging voices
-* Inserting notification sounds
-* Exporting MP3
-
-Each module must remain independent and reusable.
-
----
-
-# Design Principles
-
-* Clean UI
-* Simple navigation
-* Beginner friendly
-* Responsive layout
-* Easy to extend
-* Maintainable code
-* Modular architecture
-
-Do not introduce unnecessary complexity or unrelated features.
-
-The implementation should prioritize readability, maintainability, and future scalability while remaining suitable for a personal learning application.
+Do not introduce unnecessary complexity.

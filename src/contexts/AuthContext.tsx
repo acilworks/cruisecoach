@@ -8,6 +8,7 @@ interface User {
   username: string;
   name: string;
   role: string;
+  status: string;
 }
 
 interface AuthContextType {
@@ -84,9 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (res.ok) {
-        const data = await res.json();
-        setUser(data);
-        router.push("/");
+        // Do not call setUser or router.push. Account is pending approval.
         return null;
       } else {
         const err = await res.json();
@@ -95,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       return "Connection error";
     }
-  }, [router]);
+  }, []);
 
   const logout = useCallback(async () => {
     try {

@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { evaluateAnswer } from "@/lib/ollama";
+import { getUserFromCookies } from "@/lib/auth";
 
 export async function POST(request: Request) {
   try {
+    const user = await getUserFromCookies();
+    if (!user || user.status !== "ACTIVE") {
+      return NextResponse.json({ error: "Forbidden. Account is not active." }, { status: 403 });
+    }
+
     const body = await request.json();
     const { questionId, userTranscript, role } = body;
 
