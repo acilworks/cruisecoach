@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ship, History, Database, LayoutDashboard, LogOut, LogIn, User, Headphones, Users, GraduationCap, ChevronDown, Check, Star, Loader2, Menu, X } from "lucide-react";
+import { Ship, History, Database, LayoutDashboard, LogOut, LogIn, User, Users, GraduationCap, ChevronDown, Check, Star, Loader2, Menu, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProgram } from "@/contexts/ProgramContext";
 import { useState } from "react";
@@ -17,7 +17,6 @@ export default function Navbar() {
 
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/listening", label: "Listening Practice", icon: Headphones },
     { href: "/history", label: "History", icon: History },
     { href: "/questions", label: "Question Bank", icon: Database },
   ];

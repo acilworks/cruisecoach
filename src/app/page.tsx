@@ -18,8 +18,7 @@ import {
   UtensilsCrossed,
   BedDouble,
   WashingMachine,
-  BookOpen,
-  Loader2
+  BookOpen
 } from "lucide-react";
 
 interface AnalyticsData {
@@ -174,7 +173,7 @@ export default function Dashboard() {
           Welcome back, <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent glow-text-primary">{user?.name || "Sailor"}</span>!
         </h1>
         <p className="max-w-3xl text-base sm:text-lg text-muted-foreground">
-          Select a Training Program below to set your study context. Switch at any time. Take mock interviews and practice listening content customized for your selected path.
+          Select a Training Program below to set your study context. Switch at any time. Take mock interviews customized for your selected path.
         </p>
       </div>
 

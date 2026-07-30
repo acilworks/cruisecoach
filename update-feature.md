@@ -1,208 +1,218 @@
-# Update Feature Specification
+# Remove Listening Practice Feature
 
-## Feature Name
+## Objective
 
-Training Program Management
+Simplify the application architecture by completely removing the **Interview Listening Practice** module and all related dependencies.
 
----
+This feature is no longer part of the MVP.
 
-# Objective
-
-The application is designed as a learning platform for students preparing for Cruise Ship interviews.
-
-Instead of organizing learning content using generic job categories, all learning materials must follow the official Training Programs offered by the school.
-
-Every student has access to every Training Program and may freely choose which program to study at any time.
-
-Training Programs are used only for organizing learning content and have no relationship with user permissions or authentication.
+The primary goal is to make the application easier to maintain, reduce unnecessary dependencies, and ensure smooth deployment on Vercel.
 
 ---
 
-# Available Training Programs
+# Reason
 
-The application must provide the following Training Programs:
+The Listening Practice module introduces unnecessary complexity for the current project.
 
-* Galley Steward
-* Cook Helper
-* Waiters
-* Housekeeping Attendant
-* Laundry Technician
+It requires:
 
-These Training Programs represent learning paths and interview content categories.
+* Workflow Engine
+* Text-to-Speech orchestration
+* Audio processing
+* MP3 generation
+* Audio synchronization
+* Additional API routes
+
+These components are not essential for the first production version.
+
+The MVP should focus only on interactive interview practice.
 
 ---
 
-# Data Model
+# Remove Features
 
-Create a dedicated database table named:
+Completely remove:
 
-Training Programs
+* Interview Listening Practice page
+* Listening Lesson menu
+* Audio Player
+* MP3 Export
+* Transcript synchronization
+* Speaker switching
+* Audio workflow
+* Listening APIs
+* Listening database logic
 
-Suggested fields:
+---
 
-* id
-* name
-* description
-* is_active
-* created_at
-* updated_at
+# Remove Dependencies
 
-Every learning resource should reference a Training Program.
+Remove the following package from package.json:
+
+```json
+"@llamaindex/workflow-core"
+```
+
+After removal, update:
+
+* package.json
+* package-lock.json
+
+Delete unused node_modules references if necessary.
+
+---
+
+# Delete Source Files
+
+Remove every file related to Listening Practice, including but not limited to:
+
+* listeningWorkflow.ts
+* listening.service.ts
+* listening API routes
+* listening components
+* listening pages
+* listening hooks
+* listening utilities
+* listening audio generators
+* transcript managers
+
+Delete every unused import.
+
+Delete every unused type.
+
+Delete every unused interface.
+
+Delete every unused route.
+
+---
+
+# Remove Database Objects
+
+Delete every database table, relation, model, or migration used only by Listening Practice.
+
+Do not delete any data used by:
+
+* Question Bank
+* Interview Practice
+* Progress Tracking
+* User Management
+* Training Programs
+
+---
+
+# Remove Navigation
+
+Remove the following menu:
+
+Interview Listening Practice
+
+Update the sidebar accordingly.
+
+---
+
+# Remove Routing
+
+Delete all routes related to Listening Practice.
+
+Ensure no broken navigation remains.
+
+---
+
+# Remove API Endpoints
+
+Delete every API endpoint used only by Listening Practice.
 
 Examples include:
 
-* Interview Questions
-* Sample Answers
-* Listening Lessons
-* Vocabulary
-* Mock Interviews
-* Learning Modules
-
-This relationship should use foreign keys instead of hardcoded values.
+* TTS endpoints
+* Audio generation endpoints
+* Listening workflow endpoints
+* MP3 export endpoints
 
 ---
 
-# Application Usage
+# Update Application Architecture
 
-After login, every student has access to all available Training Programs.
+The application should now focus only on the following modules:
 
-Students may freely switch between Training Programs without any restrictions.
+## Authentication
 
-Once a Training Program is selected, all learning content throughout the application must automatically filter according to the selected Training Program.
+* Login
+* Register
+* Pending Approval
+* User Management
 
-The selected Training Program acts as the current learning context and affects only the displayed learning materials.
-
-It must not affect authentication, authorization, or user permissions.
-
-The selected Training Program should be remembered during the current session and may optionally be saved as the user's preferred default Training Program for future logins.
-
----
-
-# Modules Affected
-
-The following modules must dynamically update according to the selected Training Program:
+## Learning
 
 * Dashboard
 * Question Bank
 * Interview Practice
-* Interview Listening Practice
-* Vocabulary Lessons
-* Mock Interview
+* Vocabulary
 * Progress Tracking
-* AI Evaluation
 
-Changing the selected Training Program should immediately refresh all related learning content without requiring the user to log out.
+## Administration
 
----
-
-# Progress Tracking
-
-Learning progress should be stored separately for each Training Program.
-
-Examples:
-
-Cook Helper
-
-* Interview Score
-* Listening Progress
-* Vocabulary Progress
-
-Waiters
-
-* Interview Score
-* Listening Progress
-* Vocabulary Progress
-
-Housekeeping Attendant
-
-* Interview Score
-* Listening Progress
-* Vocabulary Progress
-
-This allows students to monitor their development independently for each Training Program.
+* User Management
+* Training Program Management
+* Question Management
 
 ---
 
-# User Management
+# Remove Workflow Architecture
 
-Training Program should NOT be assigned to a user account.
+Remove all workflow-based architecture.
 
-Users are no longer restricted to a single Training Program.
+The project should no longer depend on:
 
-The User Management module should only manage:
+* Workflow Engine
+* Event Pipeline
+* Audio Workflow
 
-* Name
-* Email
-* Username
-* Password
-* Account Status
-* System Role
-* Registration Date
-* Last Login
-
-No Training Program assignment is required.
+Business logic should be implemented using standard service classes or utility functions only.
 
 ---
 
-# Administrator Features
+# Clean Up
 
-Administrators are responsible for managing Training Programs as learning content categories.
+After removing the Listening Practice module:
 
-Administrator capabilities include:
+* Remove unused imports.
+* Remove unused environment variables.
+* Remove unused assets.
+* Remove unused icons.
+* Remove unused TypeScript interfaces.
+* Remove unused helper functions.
+* Remove unused CSS.
 
-* Create Training Program
-* Edit Training Program
-* Activate or deactivate Training Program
-* Update descriptions
-* Archive unused Training Programs
-
-Administrators are NOT responsible for assigning Training Programs to users.
-
----
-
-# Learning Experience
-
-Students can freely explore different Training Programs to broaden their interview skills.
-
-Example learning path:
-
-Today
-
-Cook Helper
-
-Tomorrow
-
-Waiters
-
-Next Week
-
-Housekeeping Attendant
-
-The application should encourage exploration without limiting access based on a student's background.
+Run the project and ensure there are no TypeScript or ESLint errors.
 
 ---
 
-# Future Scalability
+# Verify Deployment
 
-The system should allow new Training Programs to be added without modifying application code.
+After cleanup:
 
-Examples of future programs:
+* Run npm install successfully.
+* Run npm run lint successfully.
+* Run npm run build successfully.
+* Confirm compatibility with Next.js 16.
+* Confirm compatibility with Vercel deployment.
 
-* Bar Utility
-* Bar Waiter
-* Front Office
-* Receptionist
-* Cabin Steward
-* Hotel Storekeeper
-
-Adding a new Training Program should automatically make it available throughout all learning modules.
+The application should compile without dependency conflicts and without requiring @llamaindex/workflow-core.
 
 ---
 
-# Design Principles
+# Development Principles
 
-* Training Programs are learning categories, not user roles.
-* User permissions are controlled only by the authentication and authorization system.
-* Learning content is dynamically filtered by the currently selected Training Program.
-* All students have equal access to every Training Program.
-* The architecture should remain modular, maintainable, scalable, and easy to extend.
+The project should remain:
+
+* Simple
+* Modular
+* Maintainable
+* Beginner-friendly
+* Production-ready
+* Optimized for Vercel
+
+Avoid introducing unnecessary frameworks or libraries unless they provide clear value to the MVP.
+
+Always prioritize readability and long-term maintainability.
