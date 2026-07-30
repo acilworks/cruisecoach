@@ -1,9 +1,5 @@
-import { PrismaClient } from "@prisma/client";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { createHash } from "crypto";
-
-const adapter = new PrismaBetterSqlite3({ url: "dev.db" });
-const prisma = new PrismaClient({ adapter });
+import prisma from "../src/lib/db";
 
 function hashPassword(password: string): string {
   return createHash("sha256").update(password).digest("hex");
