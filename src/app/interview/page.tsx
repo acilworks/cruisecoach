@@ -57,6 +57,8 @@ function InterviewSimulatorContent() {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<AnswerEvaluation[]>([]);
   const [showTranslation, setShowTranslation] = useState(false);
+  const [showQuestion, setShowQuestion] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1.0);
   
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -89,13 +91,13 @@ function InterviewSimulatorContent() {
         const res = await fetch(`/api/questions?programId=${encodeURIComponent(programId as string)}`);
         if (res.ok) {
           const data = await res.json();
-          // Shuffle randomly (Fisher-Yates) and pick up to 10
+          // Shuffle randomly (Fisher-Yates) and pick up to 5
           const shuffled = [...data];
           for (let i = shuffled.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
           }
-          setQuestions(shuffled.slice(0, 10));
+          setQuestions(shuffled.slice(0, 5));
         }
       } catch (e) {
         console.error("Error loading questions:", e);
@@ -108,15 +110,20 @@ function InterviewSimulatorContent() {
 
   const activeQuestion = questions[currentIdx];
 
+  // Reset showQuestion when currentIdx changes
+  useEffect(() => {
+    setShowQuestion(false);
+  }, [currentIdx]);
+
   // Auto-speak question on load or index change
   useEffect(() => {
     if (activeQuestion) {
       const timer = setTimeout(() => {
-        speak(activeQuestion.questionText);
+        speak(activeQuestion.questionText, playbackRate);
       }, 800);
       return () => clearTimeout(timer);
     }
-  }, [currentIdx, activeQuestion, speak]);
+  }, [currentIdx, activeQuestion, speak, playbackRate]);
 
   // Sync transcript from hook to local editing state
   const [editedAnswer, setEditedAnswer] = useState("");
@@ -134,7 +141,14 @@ function InterviewSimulatorContent() {
 
   const handlePlayQuestion = () => {
     if (activeQuestion) {
-      speak(activeQuestion.questionText);
+      speak(activeQuestion.questionText, playbackRate);
+    }
+  };
+
+  const handleRateChange = (newRate: number) => {
+    setPlaybackRate(newRate);
+    if (activeQuestion) {
+      speak(activeQuestion.questionText, newRate);
     }
   };
 
@@ -318,8 +332,14 @@ function InterviewSimulatorContent() {
           </div>
 
           <div className="space-y-4">
-            <h3 className="font-display text-lg sm:text-xl md:text-2xl font-bold text-white leading-relaxed">
-              &ldquo;{activeQuestion.questionText}&rdquo;
+            <h3 className="font-display text-lg sm:text-xl md:text-2xl font-bold text-white leading-relaxed min-h-[36px] flex items-center w-full overflow-hidden">
+              {showQuestion ? (
+                `“${activeQuestion.questionText}”`
+              ) : (
+                <span className="text-slate-650 tracking-widest font-mono break-all w-full select-none block">
+                  “••••••••••••••••••••••••••••••••••••”
+                </span>
+              )}
             </h3>
 
             {showTranslation && activeQuestion.questionTextIn && (
@@ -328,7 +348,7 @@ function InterviewSimulatorContent() {
               </p>
             )}
             
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 flex-wrap gap-2">
               <button
                 onClick={handlePlayQuestion}
                 className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-xs font-semibold text-primary hover:text-white transition-colors cursor-pointer"
@@ -337,6 +357,18 @@ function InterviewSimulatorContent() {
                 <Volume2 className="h-3.5 w-3.5" />
                 <span>Play Audio</span>
               </button>
+
+              <select
+                value={playbackRate}
+                onChange={(e) => handleRateChange(parseFloat(e.target.value))}
+                className="flex items-center px-2 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-xs font-semibold text-slate-300 focus:outline-none focus:border-primary/45 cursor-pointer"
+                title="Select playback speed"
+              >
+                <option value="1.0">Normal (1.0x)</option>
+                <option value="0.75">Slow (0.75x)</option>
+                <option value="0.5">Very Slow (0.5x)</option>
+              </select>
+
               {isSpeaking && (
                 <button
                   onClick={handleStopSpeaking}
@@ -346,6 +378,18 @@ function InterviewSimulatorContent() {
                   <span>Stop Audio</span>
                 </button>
               )}
+
+              <button
+                onClick={() => setShowQuestion(!showQuestion)}
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                  showQuestion
+                    ? "bg-primary/15 border-primary/35 text-primary"
+                    : "bg-slate-950/80 border-slate-800 text-slate-400 hover:text-white"
+                }`}
+              >
+                <span>{showQuestion ? "Hide English Question" : "Show English Question"}</span>
+              </button>
+
               {activeQuestion.questionTextIn && (
                 <button
                   onClick={() => setShowTranslation(!showTranslation)}

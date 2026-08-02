@@ -229,3 +229,5 @@ The project should:
 - Use standard Prisma architecture
 - Remove unnecessary Driver Adapter complexity
 - Be ready for future PostgreSQL migration
+
+

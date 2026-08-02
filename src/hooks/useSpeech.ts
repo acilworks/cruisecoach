@@ -71,7 +71,7 @@ export function useSpeech() {
     };
   }, []);
 
-  const speak = useCallback((text: string, onEndCallback?: () => void) => {
+  const speak = useCallback((text: string, rate: number = 1.0, onEndCallback?: () => void) => {
     if (typeof window === "undefined" || !window.speechSynthesis) {
       setError("Text-to-speech not supported in this browser.");
       return;
@@ -82,6 +82,7 @@ export function useSpeech() {
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "en-US";
+    utterance.rate = rate;
     
     // Attempt to select a natural English voice if available
     const voices = window.speechSynthesis.getVoices();
